@@ -128,6 +128,55 @@ export const en = {
   'verify.funded': 'Funds for this milestone are in escrow.',
   'verify.unfunded': 'Waiting for enough donations to fund this milestone.',
   'verify.review': 'Review and release',
+
+  'offline.kicker': 'Connection lost',
+  'offline.title': 'You are offline',
+  'offline.body':
+    'Aidline requires an active internet connection to load campaign updates and verify wallet data. Please check your connection and try again.',
+  'offline.retry': 'Retry connection',
+
+  'startForm.verifiersErrorTitle': 'We could not load the list of verifiers.',
+  'startForm.verifiersErrorBody':
+    'The campaign service is not answering right now, so this form cannot show who is able to verify a campaign. Refresh the page to try again.',
+  'startForm.noVerifiers': 'No verifiers are registered yet, and every campaign needs one.',
+  'startForm.applyVerifier': 'Apply to become a verifier',
+
+  'verifierForm.walletTie': 'Applications are tied to the wallet you will verify with.',
+  'verifierForm.connect': 'Connect wallet to apply',
+  'verifierForm.registeredTitle': 'This wallet is already a registered verifier',
+  'verifierForm.registeredBody':
+    "{address} is in the list above, so there is nothing to apply for. To verify with a different organisation, connect that organisation's wallet.",
+  'verifierForm.receivedTitle': 'Application received',
+  'verifierForm.receivedBody':
+    'We will review {orgName} and register your wallet on chain once approved. Your profile appears in the list above as soon as that happens.',
+  'verifierForm.fixAnswers': 'Some answers need fixing. See the messages under each field.',
+  'verifierForm.sendError': 'The application could not be sent. Try again in a moment.',
+  'verifierForm.org': 'Organisation',
+  'verifierForm.country': 'Country',
+  'verifierForm.website': 'Website',
+  'verifierForm.optional': '(optional)',
+  'verifierForm.about': 'How you verify work on the ground',
+  'verifierForm.sending': 'Sending',
+  'verifierForm.send': 'Send application',
+
+  'ledger.advanceTitle': 'Emergency fast-track advance',
+  'ledger.advanceNotVerified': 'Not verified first',
+  'ledger.advanceBody':
+    'This payment was sent to the beneficiary before Milestone 1 was verified. Emergency campaigns may draw a one-time advance of up to 20% of the goal without prior verification.',
+  'ledger.advanceReleased': 'Advance released',
+  'ledger.releasedDate': 'Released {date}',
+  'ledger.milestone': 'Milestone {number}',
+  'ledger.next': 'Next to verify',
+  'ledger.cumulative': 'cumulative {amount}',
+  'ledger.due': 'Due {date}',
+  'ledger.proofPhoto': 'Proof photo {n} of {total} for milestone {milestone}',
+  'ledger.evidence': 'Evidence published by the verifier',
+  'ledger.platformFee': 'Platform fee {amount}',
+  'ledger.covered': 'Covered by escrow. Awaiting verification.',
+  'ledger.notCovered': 'Escrow does not cover this milestone yet.',
+  'ledger.notReleased': 'Not released. Unspent funds can be reclaimed by donors.',
+
+  'stamp.verified': 'Verified',
 };
 
 export type MessageKey = keyof typeof en;
@@ -249,6 +298,58 @@ export const fr: Record<MessageKey, string> = {
   'verify.funded': 'Les fonds de cette étape sont en séquestre.',
   'verify.unfunded': 'En attente de dons suffisants pour financer cette étape.',
   'verify.review': 'Examiner et débloquer',
+
+  'offline.kicker': 'Connexion perdue',
+  'offline.title': 'Vous êtes hors ligne',
+  'offline.body':
+    "Aidline a besoin d'une connexion internet active pour charger les mises à jour des campagnes et vérifier les données du portefeuille. Vérifiez votre connexion et réessayez.",
+  'offline.retry': 'Réessayer la connexion',
+
+  'startForm.verifiersErrorTitle': "Nous n'avons pas pu charger la liste des vérificateurs.",
+  'startForm.verifiersErrorBody':
+    'Le service des campagnes ne répond pas pour le moment : ce formulaire ne peut pas afficher qui peut vérifier une campagne. Actualisez la page pour réessayer.',
+  'startForm.noVerifiers':
+    "Aucun vérificateur n'est encore enregistré, et chaque campagne en a besoin.",
+  'startForm.applyVerifier': 'Postuler pour devenir vérificateur',
+
+  'verifierForm.walletTie':
+    'Les candidatures sont liées au portefeuille avec lequel vous vérifierez.',
+  'verifierForm.connect': 'Connecter le portefeuille pour postuler',
+  'verifierForm.registeredTitle': 'Ce portefeuille est déjà un vérificateur enregistré',
+  'verifierForm.registeredBody':
+    "{address} figure dans la liste ci-dessus : il n'y a rien à demander. Pour vérifier avec une autre organisation, connectez le portefeuille de cette organisation.",
+  'verifierForm.receivedTitle': 'Candidature reçue',
+  'verifierForm.receivedBody':
+    "Nous examinerons {orgName} et enregistrerons votre portefeuille sur la chaîne une fois la candidature approuvée. Votre profil apparaît dans la liste ci-dessus dès que c'est fait.",
+  'verifierForm.fixAnswers':
+    'Certaines réponses doivent être corrigées. Voir les messages sous chaque champ.',
+  'verifierForm.sendError': "La candidature n'a pas pu être envoyée. Réessayez dans un instant.",
+  'verifierForm.org': 'Organisation',
+  'verifierForm.country': 'Pays',
+  'verifierForm.website': 'Site web',
+  'verifierForm.optional': '(facultatif)',
+  'verifierForm.about': 'Comment vous vérifiez le travail sur le terrain',
+  'verifierForm.sending': 'Envoi en cours',
+  'verifierForm.send': 'Envoyer la candidature',
+
+  'ledger.advanceTitle': "Avance accélérée d'urgence",
+  'ledger.advanceNotVerified': 'Non vérifiée au préalable',
+  'ledger.advanceBody':
+    "Ce paiement a été envoyé au bénéficiaire avant la vérification de l'étape 1. Les campagnes d'urgence peuvent recevoir une avance unique allant jusqu'à 20 % de l'objectif sans vérification préalable.",
+  'ledger.advanceReleased': 'Avance versée',
+  'ledger.releasedDate': 'Versée le {date}',
+  'ledger.milestone': 'Étape {number}',
+  'ledger.next': 'À vérifier ensuite',
+  'ledger.cumulative': 'cumul {amount}',
+  'ledger.due': 'Échéance {date}',
+  'ledger.proofPhoto': "Photo de preuve {n} sur {total} pour l'étape {milestone}",
+  'ledger.evidence': 'Preuve publiée par le vérificateur',
+  'ledger.platformFee': 'Frais de plateforme {amount}',
+  'ledger.covered': 'Couvert par le séquestre. En attente de vérification.',
+  'ledger.notCovered': 'Le séquestre ne couvre pas encore cette étape.',
+  'ledger.notReleased': 'Non versée. Les donateurs peuvent récupérer les fonds non dépensés.',
+
+  'stamp.verified': 'Vérifié',
 };
 
 export const es: Record<MessageKey, string> = {
@@ -368,4 +469,55 @@ export const es: Record<MessageKey, string> = {
   'verify.funded': 'Los fondos de este hito están en depósito en garantía.',
   'verify.unfunded': 'Esperando donaciones suficientes para financiar este hito.',
   'verify.review': 'Revisar y liberar',
+
+  'offline.kicker': 'Conexión perdida',
+  'offline.title': 'Estás sin conexión',
+  'offline.body':
+    'Aidline necesita una conexión a internet activa para cargar las novedades de las campañas y verificar los datos de la billetera. Revisa tu conexión e inténtalo de nuevo.',
+  'offline.retry': 'Reintentar conexión',
+
+  'startForm.verifiersErrorTitle': 'No pudimos cargar la lista de verificadores.',
+  'startForm.verifiersErrorBody':
+    'El servicio de campañas no responde ahora mismo, así que este formulario no puede mostrar quién puede verificar una campaña. Actualiza la página para intentarlo de nuevo.',
+  'startForm.noVerifiers': 'Aún no hay verificadores registrados, y cada campaña necesita uno.',
+  'startForm.applyVerifier': 'Solicitar ser verificador',
+
+  'verifierForm.walletTie':
+    'Las solicitudes están vinculadas a la billetera con la que verificarás.',
+  'verifierForm.connect': 'Conectar billetera para solicitar',
+  'verifierForm.registeredTitle': 'Esta billetera ya es un verificador registrado',
+  'verifierForm.registeredBody':
+    '{address} está en la lista de arriba, así que no hay nada que solicitar. Para verificar con otra organización, conecta la billetera de esa organización.',
+  'verifierForm.receivedTitle': 'Solicitud recibida',
+  'verifierForm.receivedBody':
+    'Revisaremos {orgName} y registraremos tu billetera en la cadena cuando se apruebe. Tu perfil aparecerá en la lista de arriba en cuanto ocurra.',
+  'verifierForm.fixAnswers':
+    'Algunas respuestas deben corregirse. Revisa los mensajes bajo cada campo.',
+  'verifierForm.sendError': 'No se pudo enviar la solicitud. Inténtalo de nuevo en un momento.',
+  'verifierForm.org': 'Organización',
+  'verifierForm.country': 'País',
+  'verifierForm.website': 'Sitio web',
+  'verifierForm.optional': '(opcional)',
+  'verifierForm.about': 'Cómo verificas el trabajo sobre el terreno',
+  'verifierForm.sending': 'Enviando',
+  'verifierForm.send': 'Enviar solicitud',
+
+  'ledger.advanceTitle': 'Anticipo acelerado de emergencia',
+  'ledger.advanceNotVerified': 'No verificada de antemano',
+  'ledger.advanceBody':
+    'Este pago se envió al beneficiario antes de verificar el hito 1. Las campañas de emergencia pueden recibir un anticipo único de hasta el 20 % de la meta sin verificación previa.',
+  'ledger.advanceReleased': 'Anticipo desembolsado',
+  'ledger.releasedDate': 'Desembolsado el {date}',
+  'ledger.milestone': 'Hito {number}',
+  'ledger.next': 'Siguiente por verificar',
+  'ledger.cumulative': 'acumulado {amount}',
+  'ledger.due': 'Vence {date}',
+  'ledger.proofPhoto': 'Foto de prueba {n} de {total} del hito {milestone}',
+  'ledger.evidence': 'Prueba publicada por el verificador',
+  'ledger.platformFee': 'Comisión de la plataforma {amount}',
+  'ledger.covered': 'Cubierto por el depósito en garantía. Pendiente de verificación.',
+  'ledger.notCovered': 'El depósito en garantía aún no cubre este hito.',
+  'ledger.notReleased': 'No desembolsado. Los donantes pueden recuperar los fondos no gastados.',
+
+  'stamp.verified': 'Verificado',
 };
