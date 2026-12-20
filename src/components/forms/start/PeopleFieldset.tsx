@@ -21,6 +21,9 @@ export function PeopleFieldset({
   verifiers,
   errors,
   address,
+  token,
+  onTokenChange,
+  allowedTokens,
 }: {
   beneficiary: string;
   onBeneficiaryChange: (value: string) => void;
@@ -35,6 +38,9 @@ export function PeopleFieldset({
   verifiers: Verifier[];
   errors: Record<string, string>;
   address: string | null;
+  token?: string;
+  onTokenChange?: (value: string) => void;
+  allowedTokens?: string[];
 }) {
   const selfVerification = [
     beneficiary,
@@ -181,6 +187,29 @@ export function PeopleFieldset({
         )}
         <FieldError field="verifier" errors={errors} />
       </div>
+
+      {onTokenChange && allowedTokens && (
+        <div>
+          <label className="label" htmlFor="donation-token">
+            Donation token
+          </label>
+          <select
+            id="donation-token"
+            className="field font-mono text-sm"
+            value={token ?? ''}
+            onChange={(e) => onTokenChange(e.target.value)}
+          >
+            {allowedTokens.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <p className="hint" id="donation-token-hint">
+            Only tokens allowed by the contract can be selected.
+          </p>
+        </div>
+      )}
     </fieldset>
   );
 }

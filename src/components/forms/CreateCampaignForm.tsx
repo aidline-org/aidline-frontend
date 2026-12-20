@@ -127,6 +127,9 @@ export function CreateCampaignForm({
         verifiers={verifiers}
         errors={form.errors}
         address={form.address}
+        token={form.selectedToken}
+        onTokenChange={form.setSelectedToken}
+        allowedTokens={form.allowedTokens}
       />
 
       <SubmitBar

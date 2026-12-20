@@ -1,12 +1,14 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useWallet } from '@/components/wallet/WalletProvider';
 import type { CachedUpload, CampaignKind, Verifier } from '@/lib/api';
 import { clearCampaignDraft } from '@/lib/campaignDraft';
+import { config } from '@/lib/config';
 import { defaultDeadline, minimumDeadline } from '@/lib/deadline';
+import { isTokenAllowed } from '@/lib/stellar/balance';
 import { campaignMetadata, milestoneGoal, parsedMilestones } from '@/lib/startCampaignForm';
 import { useTx } from '@/lib/useTx';
 
@@ -48,6 +50,33 @@ export function useStartCampaignForm({
   const [milestones, setMilestones] = useState(['', '']);
   const [milestoneDueDates, setMilestoneDueDates] = useState(['', '']);
   const [stretchMilestones, setStretchMilestones] = useState<string[]>([]);
+  const [selectedToken, setSelectedToken] = useState(config.tokenId);
+  const [allowedTokens, setAllowedTokens] = useState<string[]>(config.tokenId ? [config.tokenId] : []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const known = (() => {
+      if (typeof window === 'undefined') return [] as string[];
+      try {
+        const raw = window.localStorage.getItem('aidline.allowed-tokens');
+        const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+        return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+      } catch {
+        return [] as string[];
+      }
+    })();
+    const candidates = Array.from(new Set([config.tokenId, ...known].filter(Boolean)));
+    void Promise.all(candidates.map(async (t) => ({ t, allowed: await isTokenAllowed(t) }))).then((rows) => {
+      if (cancelled) return;
+      const allowed = rows.filter((r) => r.allowed === true).map((r) => r.t);
+      const next = allowed.length > 0 ? allowed : (config.tokenId ? [config.tokenId] : []);
+      setAllowedTokens(next);
+      setSelectedToken((current) => (next.includes(current) ? current : (next[0] ?? '')));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -188,6 +217,7 @@ export function useStartCampaignForm({
       ],
       verifier,
       kind,
+      token: selectedToken,
       deadline,
       amounts,
       stretchAmounts,
@@ -238,6 +268,9 @@ export function useStartCampaignForm({
     milestones,
     milestoneDueDates,
     stretchMilestones,
+    selectedToken,
+    setSelectedToken,
+    allowedTokens,
     errors,
     formError,
     announcement,

@@ -8,21 +8,10 @@ import { Notice } from '@/components/ui/Notice';
 import { TxLink } from '@/components/ui/TxLink';
 import { translate } from '@/i18n';
 import { getRequestLocale } from '@/i18n/server';
-import { api, ApiError, type DonationReceipt } from '@/lib/api';
+import { api } from '@/lib/api';
 import { formatAmount, formatDate, shortAddress } from '@/lib/format';
-import { receiptCampaignTotals } from '@/lib/receipt';
+import { loadReceipt, receiptCampaignTotals } from '@/lib/receipt';
 import { safe } from '@/lib/safe';
-
-async function loadReceipt(txHash: string): Promise<DonationReceipt> {
-  try {
-    return await api.receipt(txHash);
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 404) {
-      return api.donation(txHash);
-    }
-    throw err;
-  }
-}
 
 export async function generateMetadata(props: PageProps<'/receipts/[txHash]'>): Promise<Metadata> {
   const { txHash } = await props.params;
@@ -38,20 +27,16 @@ export default async function ReceiptPage(props: PageProps<'/receipts/[txHash]'>
   const { txHash } = await props.params;
   if (!txHash || txHash.length > 128 || /[/?#]/.test(txHash)) notFound();
 
-  let receipt: DonationReceipt | null;
-  try {
-    receipt = await loadReceipt(txHash);
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 404) notFound();
-    receipt = null;
-  }
+  const result = await loadReceipt(txHash);
+  if (result.status === 'not_found') notFound();
 
-  if (!receipt) {
+  if (result.status === 'unavailable') {
     return (
       <Container className="pt-12">
-        <Notice title="Receipt could not be loaded" tone="danger">
-          The Aidline API is not responding. This transaction can still be viewed on the Stellar
-          explorer.
+        <Notice title="Receipt is not available yet" tone="neutral">
+          A public receipt record could not be loaded for this transaction. This can happen while
+          the receipt service is unavailable or before the donation is indexed. The transaction can
+          still be viewed on the Stellar explorer.
         </Notice>
         <div className="mt-6">
           <TxLink hash={txHash}>View transaction on explorer</TxLink>
@@ -59,6 +44,8 @@ export default async function ReceiptPage(props: PageProps<'/receipts/[txHash]'>
       </Container>
     );
   }
+
+  const receipt = result.receipt;
 
   const donation = receipt.donation ?? receipt;
   const campaignId = receipt.campaignId ?? donation.campaignId;
