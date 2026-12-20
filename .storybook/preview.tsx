@@ -7,10 +7,14 @@ import { useWallet } from '../src/components/wallet/WalletProvider';
 import { isLocale, LOCALE_STORAGE_KEY, type Locale } from '../src/i18n';
 import type { Campaign } from '../src/lib/api';
 import {
+  getApprovalGate,
   getBondRequirement,
   getBondWithdrawDelay,
+  getSponsorPool,
   getVerifierBond,
   isContractPaused,
+  type ApprovalGate,
+  type SponsorPoolData,
   type VerifierBond,
 } from '../src/lib/stellar/balance';
 import { useTx } from '../src/lib/useTx';
@@ -154,12 +158,16 @@ const preview: Preview = {
         ...((context.parameters.verifierBond ?? {}) as VerifierBondParameters),
       };
       const queueParameters = (context.parameters.verifierQueue ?? {}) as VerifierQueueParameters;
+      const sponsorPool = (context.parameters.sponsorPool ?? null) as SponsorPoolData | null;
+      const approvalGate = (context.parameters.approvalGate ?? null) as ApprovalGate | null;
 
       mocked(useWallet).mockReturnValue(fakeWallet(walletParameters));
       mocked(useTx).mockReturnValue(idleTx);
       mocked(getBondRequirement).mockResolvedValue(BigInt(bondParameters.requirement));
       mocked(getBondWithdrawDelay).mockResolvedValue(bondParameters.withdrawDelay);
       mocked(getVerifierBond).mockResolvedValue(bondParameters.bond);
+      mocked(getSponsorPool).mockResolvedValue(sponsorPool);
+      mocked(getApprovalGate).mockResolvedValue(approvalGate);
       mocked(isContractPaused).mockResolvedValue(false);
       if (queueParameters.error) {
         mocked(fetchActiveCampaigns).mockRejectedValue(
