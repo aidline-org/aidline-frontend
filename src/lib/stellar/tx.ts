@@ -350,4 +350,36 @@ export const aidline = {
     sign: Signer,
     on?: (s: Status) => void,
   ) => invoke<bigint>(sponsor, 'return_sponsor_pool', [addr(sponsor), u64(campaignId)], sign, on),
+
+  /** Points an active campaign at a new metadata URI (e.g. a field update). */
+  updateMetadata: (
+    creator: string,
+    campaignId: string,
+    metadataUri: string,
+    sign: Signer,
+    on?: (s: Status) => void,
+  ) =>
+    invoke(
+      creator,
+      'update_metadata',
+      [addr(creator), u64(campaignId), str(metadataUri)],
+      sign,
+      on,
+    ),
+
+  /** Extends the campaign deadline to a new absolute timestamp. */
+  extendDeadline: (
+    creator: string,
+    campaignId: string,
+    newDeadline: Date,
+    sign: Signer,
+    on?: (s: Status) => void,
+  ) =>
+    invoke(
+      creator,
+      'extend_deadline',
+      [addr(creator), u64(campaignId), u64(Math.floor(newDeadline.getTime() / 1000))],
+      sign,
+      on,
+    ),
 };
