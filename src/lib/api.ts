@@ -70,6 +70,10 @@ export interface CampaignDetail extends Omit<Campaign, 'milestones'> {
   emergencyAdvance?: EmergencyAdvance | null;
   sponsor?: string | null;
   minDonation?: string | null;
+  /** Set by the API when the creator has called update_metadata at least once. */
+  metadataUpdatedAt?: string | null;
+  /** Original deadline before any extension; set by the API when extend_deadline was called. */
+  originalDeadline?: string | null;
 }
 
 export interface Donation {

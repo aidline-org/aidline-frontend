@@ -152,6 +152,23 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
           {m?.description && (
             <section className="mt-12">
               <p className="kicker">The situation</p>
+              {campaign.metadataUpdatedAt && (
+                <p className="mt-1 text-sm text-ink-muted">
+                  Story last updated{' '}
+                  <time dateTime={campaign.metadataUpdatedAt}>
+                    {formatDate(campaign.metadataUpdatedAt)}
+                  </time>
+                  {' · '}
+                  <a
+                    href={campaign.metadataUri}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="link"
+                  >
+                    View current version
+                  </a>
+                </p>
+              )}
               <div className="mt-4 max-w-[68ch] space-y-4 text-[1.0625rem]">
                 {splitParagraphs(m.description).map((para, i) => (
                   <p key={i}>{para}</p>
@@ -284,7 +301,18 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
                 <Fact label="Created by">
                   <AddressLink address={campaign.creator} />
                 </Fact>
-                <Fact label="Deadline">{formatDate(campaign.deadline)}</Fact>
+                <Fact label="Deadline">
+                  {campaign.originalDeadline ? (
+                    <>
+                      {formatDate(campaign.deadline)}{' '}
+                      <span className="text-ink-muted">
+                        (extended from {formatDate(campaign.originalDeadline)})
+                      </span>
+                    </>
+                  ) : (
+                    formatDate(campaign.deadline)
+                  )}
+                </Fact>
                 {campaign.minDonation &&
                   /^\d+$/.test(campaign.minDonation) &&
                   BigInt(campaign.minDonation) > 0n && (
