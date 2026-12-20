@@ -126,4 +126,43 @@ describe('collectCampaignErrors', () => {
       md1: 'Due date must be on or before the campaign deadline.',
     });
   });
+
+  it('requires valid, distinct beneficiary wallets with shares totaling 100%', () => {
+    const secondBeneficiary = `G${'C'.repeat(55)}`;
+    expect(
+      collectCampaignErrors({
+        ...validForm,
+        beneficiaries: [
+          { address: validBeneficiary, share: '65.5' },
+          { address: secondBeneficiary, share: '34.5' },
+        ],
+      }),
+    ).toEqual({});
+
+    const errors = collectCampaignErrors({
+      ...validForm,
+      beneficiaries: [
+        { address: validBeneficiary, share: '60' },
+        { address: validBeneficiary, share: '30' },
+      ],
+    });
+    expect(errors['beneficiary-1']).toBe('Each beneficiary must use a different wallet.');
+    expect(errors['beneficiary-share-0']).toBe('Beneficiary shares must add up to 100%.');
+  });
+
+  it('validates stretch milestone amounts and the combined milestone limit', () => {
+    expect(
+      collectCampaignErrors({
+        ...validForm,
+        stretchAmounts: [null],
+      })['stretch-0'],
+    ).toBe('Enter an amount greater than zero.');
+    expect(
+      collectCampaignErrors({
+        ...validForm,
+        amounts: Array(20).fill(10n),
+        stretchAmounts: [10n],
+      }).stretchMilestones,
+    ).toBe('Campaigns can have at most 20 milestones in total.');
+  });
 });

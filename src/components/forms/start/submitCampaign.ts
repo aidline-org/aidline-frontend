@@ -27,10 +27,12 @@ export interface SubmitCampaignOptions {
   description: string;
   location: string;
   beneficiary: string;
+  beneficiaries: { address: string; share: string }[];
   verifier: string;
   kind: CampaignKind;
   deadline: string;
   amounts: (bigint | null)[];
+  stretchAmounts: (bigint | null)[];
   milestoneDueDates: string[];
   coverFile: File | null;
   minDate: string;
@@ -62,10 +64,12 @@ export async function submitCampaign({
   description,
   location,
   beneficiary,
+  beneficiaries,
   verifier,
   kind,
   deadline,
   amounts,
+  stretchAmounts,
   milestoneDueDates,
   coverFile,
   minDate,
@@ -83,6 +87,20 @@ export async function submitCampaign({
   setFormError(null);
   if (!address || uploading) return;
 
+  const hasDueDates = milestoneDueDates.some((d) => d.trim() !== '');
+  if (beneficiaries.length > 1 && stretchAmounts.length > 0) {
+    setFormError(
+      'The contract does not support combining split beneficiaries with stretch milestones. Choose one option for this campaign.',
+    );
+    return;
+  }
+  if (hasDueDates && (beneficiaries.length > 1 || stretchAmounts.length > 0)) {
+    setFormError(
+      'Milestone due dates are not supported with split beneficiaries or stretch milestones. Clear the due dates to continue.',
+    );
+    return;
+  }
+
   const validationErrors = collectCampaignErrors({
     title,
     summary,
@@ -95,6 +113,8 @@ export async function submitCampaign({
     milestoneDueDates,
     coverFile,
     minDate,
+    beneficiaries,
+    stretchAmounts,
   });
   setErrors(validationErrors);
 
@@ -125,7 +145,6 @@ export async function submitCampaign({
     }
   }
 
-  const hasDueDates = milestoneDueDates.some((d) => d.trim() !== '');
   let createdId: string | null = null;
   const result = await run(
     async (on) => {
@@ -139,16 +158,35 @@ export async function submitCampaign({
         deadline: new Date(`${deadline}T23:59:59Z`),
         milestones: amounts as bigint[],
       };
-      const r = hasDueDates
-        ? await aidline.createCampaignWithDueDates(
-            {
-              ...baseParams,
-              milestoneDueDates: milestoneDueDates.map((d) => new Date(`${d}T23:59:59Z`)),
-            },
-            sign,
-            on,
-          )
-        : await aidline.createCampaign(baseParams, sign, on);
+      const r =
+        beneficiaries.length > 1
+          ? await aidline.createCampaignBeneficiaries(
+              {
+                ...baseParams,
+                beneficiaries: beneficiaries.map(({ address: recipient, share }) => ({
+                  address: recipient.trim(),
+                  bps: Math.round(Number(share) * 100),
+                })),
+              },
+              sign,
+              on,
+            )
+          : stretchAmounts.length > 0
+            ? await aidline.createCampaignWithStretch(
+                { ...baseParams, stretchMilestones: stretchAmounts as bigint[] },
+                sign,
+                on,
+              )
+            : hasDueDates
+              ? await aidline.createCampaignWithDueDates(
+                  {
+                    ...baseParams,
+                    milestoneDueDates: milestoneDueDates.map((d) => new Date(`${d}T23:59:59Z`)),
+                  },
+                  sign,
+                  on,
+                )
+              : await aidline.createCampaign(baseParams, sign, on);
       createdId = String(r.value);
       return r;
     },

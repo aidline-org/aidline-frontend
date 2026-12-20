@@ -33,7 +33,12 @@ import {
   splitParagraphs,
 } from '@/lib/format';
 import { safe } from '@/lib/safe';
-import { getCampaignEscrow, getSponsorPool } from '@/lib/stellar/balance';
+import {
+  getCampaignBeneficiaries,
+  getCampaignEscrow,
+  getSponsorPool,
+  getStretchMilestoneCount,
+} from '@/lib/stellar/balance';
 
 async function load(id: string) {
   if (!/^\d+$/.test(id)) notFound();
@@ -67,11 +72,25 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
   const sponsorCandidates = [campaign.sponsor, campaign.creator].filter(
     (v, i, arr): v is string => Boolean(v) && arr.indexOf(v) === i,
   );
-  const [verifier, onChainEscrow, ...pools] = await Promise.all([
-    safe(() => api.verifier(campaign.verifier)),
-    safe(() => getCampaignEscrow(campaign.id)),
-    ...sponsorCandidates.map((sponsor) => safe(() => getSponsorPool(campaign.id, sponsor))),
-  ]);
+  const [verifier, onChainEscrow, onChainBeneficiaries, stretchCountRead, ...pools] =
+    await Promise.all([
+      safe(() => api.verifier(campaign.verifier)),
+      safe(() => getCampaignEscrow(campaign.id)),
+      safe(() => getCampaignBeneficiaries(campaign.id)),
+      safe(() => getStretchMilestoneCount(campaign.id)),
+      ...sponsorCandidates.map((sponsor) => safe(() => getSponsorPool(campaign.id, sponsor))),
+    ]);
+  const stretchCount =
+    stretchCountRead !== null && stretchCountRead <= campaign.milestones.length
+      ? stretchCountRead
+      : 0;
+  const mainGoal =
+    stretchCount > 0
+      ? campaign.milestones
+          .slice(0, campaign.milestones.length - stretchCount)
+          .reduce((sum, milestone) => sum + BigInt(milestone.amount), 0n)
+          .toString()
+      : undefined;
   const sponsorPool = pools.find((p) => p !== null) ?? null;
   const k = KIND[campaign.kind];
   const m = campaign.metadata;
@@ -171,7 +190,12 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
               </p>
             </div>
             <div className="mt-8">
-              <MilestoneLedger campaign={campaign} verifierName={verifier?.orgName ?? null} />
+              <MilestoneLedger
+                campaign={campaign}
+                verifierName={verifier?.orgName ?? null}
+                stretchMilestoneCount={stretchCount}
+                beneficiaries={onChainBeneficiaries}
+              />
             </div>
           </section>
 
@@ -218,6 +242,7 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
                 raised={campaign.raised}
                 released={campaign.released}
                 refunded={campaign.refunded}
+                mainGoal={mainGoal}
                 size="lg"
               />
               <p className="mt-4 flex justify-between text-sm text-ink-muted">
@@ -264,7 +289,20 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
                   </Link>
                 </Fact>
                 <Fact label="Paid to">
-                  <AddressLink address={campaign.beneficiary} />
+                  {onChainBeneficiaries && onChainBeneficiaries.length > 1 ? (
+                    <span className="space-y-1">
+                      {onChainBeneficiaries.map((beneficiary) => (
+                        <span key={beneficiary.address} className="block">
+                          <AddressLink address={beneficiary.address} />{' '}
+                          <span className="figure text-ink-muted">
+                            {(beneficiary.bps / 100).toFixed(2)}%
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <AddressLink address={campaign.beneficiary} />
+                  )}
                 </Fact>
                 <Fact label="Created by">
                   <AddressLink address={campaign.creator} />

@@ -16,10 +16,26 @@ export interface CampaignDraft {
   deadline: string;
   milestones: string[];
   milestoneDueDates: string[];
+  stretchMilestones: string[];
+  additionalBeneficiaries: { address: string; share: string }[];
+  beneficiaryShare: string;
 }
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isAdditionalBeneficiaries(value: unknown): value is { address: string; share: string }[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        item !== null &&
+        typeof item === 'object' &&
+        typeof item.address === 'string' &&
+        typeof item.share === 'string',
+    )
+  );
 }
 
 export function parseCampaignDraft(raw: string | null): CampaignDraft | null {
@@ -38,13 +54,20 @@ export function parseCampaignDraft(raw: string | null): CampaignDraft | null {
       typeof value.verifier !== 'string' ||
       typeof value.deadline !== 'string' ||
       !isStringArray(value.milestones) ||
-      !isStringArray(value.milestoneDueDates)
+      !isStringArray(value.milestoneDueDates) ||
+      (value.stretchMilestones !== undefined && !isStringArray(value.stretchMilestones)) ||
+      (value.additionalBeneficiaries !== undefined &&
+        !isAdditionalBeneficiaries(value.additionalBeneficiaries)) ||
+      (value.beneficiaryShare !== undefined && typeof value.beneficiaryShare !== 'string')
     ) {
       return null;
     }
     return {
       ...(value as CampaignDraft),
       category: typeof value.category === 'string' ? value.category : '',
+      stretchMilestones: value.stretchMilestones ?? [],
+      additionalBeneficiaries: value.additionalBeneficiaries ?? [],
+      beneficiaryShare: value.beneficiaryShare ?? '100',
     };
   } catch {
     return null;
@@ -88,6 +111,8 @@ export function isCampaignDraftEmpty(draft: CampaignDraft): boolean {
     draft.imageUrl === '' &&
     draft.beneficiaryInput === null &&
     draft.milestones.every((amount) => amount === '') &&
-    draft.milestoneDueDates.every((date) => date === '')
+    draft.milestoneDueDates.every((date) => date === '') &&
+    draft.stretchMilestones.every((amount) => amount === '') &&
+    draft.additionalBeneficiaries.length === 0
   );
 }

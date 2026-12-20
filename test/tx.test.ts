@@ -266,6 +266,50 @@ describe('aidline wrappers', () => {
     });
   });
 
+  it('creates campaigns with beneficiary splits and stretch milestones', async () => {
+    await aidline.createCampaignBeneficiaries(
+      {
+        ...campaign,
+        beneficiaries: [
+          { address: account, bps: 6500 },
+          { address: tokenId, bps: 3500 },
+        ],
+      },
+      sign,
+    );
+    const splitCall = lastCall();
+    expect(splitCall.method).toBe('create_campaign_beneficiaries');
+    expect(splitCall.args).toEqual([
+      account,
+      [
+        { to: account, bps: 6500 },
+        { to: tokenId, bps: 3500 },
+      ],
+      account,
+      tokenId,
+      ['Emergency'],
+      'ipfs://meta',
+      1_700_000_000n,
+      [100n, 200n],
+    ]);
+
+    await aidline.createCampaignWithStretch({ ...campaign, stretchMilestones: [50n, 75n] }, sign);
+    expect(lastCall()).toEqual({
+      method: 'create_campaign_with_stretch',
+      args: [
+        account,
+        account,
+        account,
+        tokenId,
+        ['Emergency'],
+        'ipfs://meta',
+        1_700_000_000n,
+        [100n, 200n],
+        [50n, 75n],
+      ],
+    });
+  });
+
   it('runs the verifier administration wrappers', async () => {
     await aidline.addVerifier(account, account, sign);
     expect(lastCall()).toEqual({ method: 'add_verifier', args: [account] });

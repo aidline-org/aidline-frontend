@@ -38,11 +38,16 @@ export function useStartCampaignForm({
   const [preview, setPreview] = useState(false);
   // null until edited, so it follows the connected wallet by default.
   const [beneficiaryInput, setBeneficiary] = useState<string | null>(null);
+  const [beneficiaryShare, setBeneficiaryShare] = useState('100');
+  const [additionalBeneficiaries, setAdditionalBeneficiaries] = useState<
+    { address: string; share: string }[]
+  >([]);
   const [verifier, setVerifier] = useState(verifiers[0]?.address ?? '');
   const [minDate] = useState(() => minimumDeadline());
   const [deadline, setDeadline] = useState(() => defaultDeadline());
   const [milestones, setMilestones] = useState(['', '']);
   const [milestoneDueDates, setMilestoneDueDates] = useState(['', '']);
+  const [stretchMilestones, setStretchMilestones] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -67,6 +72,9 @@ export function useStartCampaignForm({
     deadline,
     milestones,
     milestoneDueDates,
+    stretchMilestones,
+    additionalBeneficiaries,
+    beneficiaryShare,
   });
 
   const beneficiary = beneficiaryInput ?? address ?? '';
@@ -81,7 +89,8 @@ export function useStartCampaignForm({
   });
   const metadataKey = JSON.stringify(metadata);
   const amounts = parsedMilestones(milestones);
-  const goal = milestoneGoal(amounts);
+  const stretchAmounts = parsedMilestones(stretchMilestones);
+  const goal = milestoneGoal([...amounts, ...stretchAmounts]);
 
   const restoreDraft = () => {
     if (!draftToRestore) return;
@@ -103,6 +112,9 @@ export function useStartCampaignForm({
     setDeadline(draft.deadline);
     setMilestones(draft.milestones);
     setMilestoneDueDates(draft.milestoneDueDates);
+    setStretchMilestones(draft.stretchMilestones);
+    setAdditionalBeneficiaries(draft.additionalBeneficiaries);
+    setBeneficiaryShare(draft.beneficiaryShare);
     clearMetadata();
     setDraftToRestore(null);
     setDraftStatus('restored');
@@ -135,9 +147,31 @@ export function useStartCampaignForm({
     setMilestoneDueDates((ds) => ds.filter((_, j) => j !== index));
   };
   const addMilestone = () => {
-    setMilestones((ms) => [...ms, '']);
-    setMilestoneDueDates((ds) => [...ds, '']);
+    if (milestones.length + stretchMilestones.length < 20) {
+      setMilestones((ms) => [...ms, '']);
+      setMilestoneDueDates((ds) => [...ds, '']);
+    }
   };
+  const changeStretchMilestone = (index: number, value: string) =>
+    setStretchMilestones((ms) => ms.map((x, j) => (j === index ? value : x)));
+  const addStretchMilestone = () => {
+    if (milestones.length + stretchMilestones.length < 20) {
+      setStretchMilestones((ms) => [...ms, '']);
+    }
+  };
+  const removeStretchMilestone = (index: number) =>
+    setStretchMilestones((ms) => ms.filter((_, j) => j !== index));
+  const changeAdditionalBeneficiary = (index: number, field: 'address' | 'share', value: string) =>
+    setAdditionalBeneficiaries((items) =>
+      items.map((item, j) => (j === index ? { ...item, [field]: value } : item)),
+    );
+  const addBeneficiary = () => {
+    if (additionalBeneficiaries.length < 9) {
+      setAdditionalBeneficiaries((items) => [...items, { address: '', share: '' }]);
+    }
+  };
+  const removeBeneficiary = (index: number) =>
+    setAdditionalBeneficiaries((items) => items.filter((_, j) => j !== index));
 
   const submit = () =>
     submitCampaign({
@@ -148,10 +182,15 @@ export function useStartCampaignForm({
       description,
       location,
       beneficiary,
+      beneficiaries: [
+        { address: beneficiary, share: beneficiaryShare },
+        ...additionalBeneficiaries,
+      ],
       verifier,
       kind,
       deadline,
       amounts,
+      stretchAmounts,
       milestoneDueDates,
       coverFile: cover.coverFile,
       minDate,
@@ -185,6 +224,12 @@ export function useStartCampaignForm({
     setPreview,
     beneficiary,
     setBeneficiary,
+    beneficiaryShare,
+    setBeneficiaryShare,
+    additionalBeneficiaries,
+    changeAdditionalBeneficiary,
+    addBeneficiary,
+    removeBeneficiary,
     verifier,
     setVerifier,
     minDate,
@@ -192,6 +237,7 @@ export function useStartCampaignForm({
     setDeadline,
     milestones,
     milestoneDueDates,
+    stretchMilestones,
     errors,
     formError,
     announcement,
@@ -206,6 +252,9 @@ export function useStartCampaignForm({
     changeDueDate,
     removeMilestone,
     addMilestone,
+    changeStretchMilestone,
+    addStretchMilestone,
+    removeStretchMilestone,
     submit,
   };
 }

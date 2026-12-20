@@ -92,6 +92,49 @@ export async function getCampaignEscrow(campaignId: string | bigint): Promise<bi
   return escrow >= 0n ? escrow : null;
 }
 
+export interface CampaignBeneficiary {
+  address: string;
+  bps: number;
+}
+
+/** Reads the campaign's beneficiary split, including ordinary single-recipient campaigns. */
+export async function getCampaignBeneficiaries(
+  campaignId: string | bigint,
+): Promise<CampaignBeneficiary[] | null> {
+  const raw = await simulateRead(
+    config.contractId,
+    'get_beneficiaries',
+    nativeToScVal(BigInt(campaignId), { type: 'u64' }),
+  );
+  if (!Array.isArray(raw)) return null;
+
+  const beneficiaries: CampaignBeneficiary[] = [];
+  let totalBps = 0;
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') return null;
+    const record = item as Record<string, unknown>;
+    if (typeof record.to !== 'string' || !/^G[A-Z2-7]{55}$/.test(record.to)) return null;
+    const bps = Number(record.bps);
+    if (!Number.isInteger(bps) || bps <= 0) return null;
+    totalBps += bps;
+    beneficiaries.push({ address: record.to, bps });
+  }
+  return beneficiaries.length > 0 && totalBps === 10_000 ? beneficiaries : null;
+}
+
+/** Reads how many trailing milestones are stretch milestones, or `null` if unavailable. */
+export async function getStretchMilestoneCount(
+  campaignId: string | bigint,
+): Promise<number | null> {
+  const raw = await simulateRead(
+    config.contractId,
+    'stretch_milestone_count',
+    nativeToScVal(BigInt(campaignId), { type: 'u64' }),
+  );
+  const count = Number(raw);
+  return raw !== null && Number.isInteger(count) && count >= 0 ? count : null;
+}
+
 export interface ApprovalGate {
   approvalCooldown: bigint;
   lastApprovalTime: number;

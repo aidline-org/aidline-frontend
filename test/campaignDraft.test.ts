@@ -16,6 +16,9 @@ const emptyDraft: CampaignDraft = {
   deadline: '2026-12-25',
   milestones: ['', ''],
   milestoneDueDates: ['', ''],
+  stretchMilestones: [],
+  additionalBeneficiaries: [],
+  beneficiaryShare: '100',
 };
 
 describe('campaign drafts', () => {
@@ -33,12 +36,18 @@ describe('campaign drafts', () => {
     expect(parseCampaignDraft(JSON.stringify(draft))).toEqual(draft);
   });
 
-  it('accepts older drafts that have no category field', () => {
+  it('migrates older drafts that predate newer form fields', () => {
     const older: Partial<CampaignDraft> = { ...emptyDraft };
     delete older.category;
+    delete older.stretchMilestones;
+    delete older.additionalBeneficiaries;
+    delete older.beneficiaryShare;
     expect(parseCampaignDraft(JSON.stringify({ ...older, title: 'Flood relief' }))).toMatchObject({
       title: 'Flood relief',
       category: '',
+      stretchMilestones: [],
+      additionalBeneficiaries: [],
+      beneficiaryShare: '100',
     });
   });
 

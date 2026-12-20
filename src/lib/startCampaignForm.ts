@@ -96,6 +96,8 @@ export function collectCampaignErrors({
   milestoneDueDates,
   coverFile,
   minDate,
+  beneficiaries = [],
+  stretchAmounts = [],
 }: {
   title: string;
   summary: string;
@@ -108,6 +110,8 @@ export function collectCampaignErrors({
   milestoneDueDates: string[];
   coverFile: File | null;
   minDate: string;
+  beneficiaries?: { address: string; share: string }[];
+  stretchAmounts?: (bigint | null)[];
 }): Record<string, string> {
   const e: Record<string, string> = {};
   if (title.trim().length < 5) e.title = 'Use at least 5 characters.';
@@ -123,6 +127,45 @@ export function collectCampaignErrors({
   amounts.forEach((a, i) => {
     if (a === null || a <= 0n) e[`m${i}`] = 'Enter an amount greater than zero.';
   });
+  stretchAmounts.forEach((a, i) => {
+    if (a === null || a <= 0n) e[`stretch-${i}`] = 'Enter an amount greater than zero.';
+  });
+  if (amounts.length + stretchAmounts.length > 20) {
+    e.stretchMilestones = 'Campaigns can have at most 20 milestones in total.';
+  }
+  if (beneficiaries.length > 10) e.beneficiaries = 'Campaigns can have at most 10 beneficiaries.';
+  const seenAddresses = new Set<string>();
+  let totalBps = 0;
+  beneficiaries.forEach(({ address, share }, i) => {
+    const addressKey = i === 0 ? 'beneficiary' : `beneficiary-${i}`;
+    const shareKey = `beneficiary-share-${i}`;
+    const normalizedAddress = address.trim().toLowerCase();
+    if (!/^G[A-Z2-7]{55}$/.test(address.trim())) {
+      e[addressKey] = 'Enter a Stellar address starting with G.';
+    } else if (seenAddresses.has(normalizedAddress)) {
+      e[addressKey] = 'Each beneficiary must use a different wallet.';
+    }
+    if (normalizedAddress) seenAddresses.add(normalizedAddress);
+
+    if (beneficiaries.length > 1) {
+      if (!/^\d+(?:\.\d{1,2})?$/.test(share.trim())) {
+        e[shareKey] = 'Enter a share with up to two decimal places.';
+      } else {
+        const bps = Math.round(Number(share) * 100);
+        if (bps <= 0 || bps > 10_000) {
+          e[shareKey] = 'Share must be greater than 0% and no more than 100%.';
+        } else {
+          totalBps += bps;
+        }
+      }
+    }
+    if (verifier && normalizedAddress === verifier.trim().toLowerCase()) {
+      e.verifier = 'The verifier cannot also be a beneficiary.';
+    }
+  });
+  if (beneficiaries.length > 1 && totalBps !== 10_000) {
+    e['beneficiary-share-0'] = 'Beneficiary shares must add up to 100%.';
+  }
   const hasAnyDueDate = milestoneDueDates.some((d) => d.trim() !== '');
   if (hasAnyDueDate) {
     let prevDue = '';
