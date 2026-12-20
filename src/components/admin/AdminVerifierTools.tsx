@@ -5,6 +5,9 @@ import { TxStatus } from '@/components/ui/TxStatus';
 import { shortAddress } from '@/lib/format';
 
 import { AdminAccessNotice } from './AdminAccessNotice';
+import { AdminRolesAndSlashing } from './AdminRolesAndSlashing';
+import { AdminTimelockActions } from './AdminTimelockActions';
+import { AdminTokenAllowlist } from './AdminTokenAllowlist';
 import { ManualVerifierRegistration } from './ManualVerifierRegistration';
 import { PendingApplications } from './PendingApplications';
 import { ReassignCampaign } from './ReassignCampaign';
@@ -43,55 +46,67 @@ export function AdminVerifierTools() {
         onConnect={tools.connect}
       />
 
-      {tools.isConnected && tools.isAdmin && (
-        <div className="mt-10 space-y-12">
-          <PendingApplications
-            applications={tools.applications}
-            loading={tools.loading}
-            applicationsFailed={tools.applicationsFailed}
-            busy={tools.busy}
-            activeAddress={tools.activeAddress}
-            onRetry={tools.retryApplications}
-            onRegister={tools.handleRegister}
-          />
+      <div className="mt-10 space-y-12">
+        {tools.isConnected && tools.isAdmin && (
+          <>
+            <PendingApplications
+              applications={tools.applications}
+              loading={tools.loading}
+              applicationsFailed={tools.applicationsFailed}
+              busy={tools.busy}
+              activeAddress={tools.activeAddress}
+              onRetry={tools.retryApplications}
+              onRegister={tools.handleRegister}
+            />
 
-          <ManualVerifierRegistration
-            customAddress={tools.customAddress}
-            onCustomAddressChange={tools.setCustomAddress}
-            busy={tools.busy}
-            activeAddress={tools.activeAddress}
-            onRegister={tools.handleRegister}
-          />
+            <ManualVerifierRegistration
+              customAddress={tools.customAddress}
+              onCustomAddressChange={tools.setCustomAddress}
+              busy={tools.busy}
+              activeAddress={tools.activeAddress}
+              onRegister={tools.handleRegister}
+            />
 
-          <RegisteredVerifiers
-            verifiers={tools.verifiers}
-            verifiersFailed={tools.verifiersFailed}
-            busy={tools.busy}
-            lastAction={tools.lastAction}
-            activeAddress={tools.activeAddress}
-            confirmingRemove={tools.confirmingRemove}
-            onConfirmingRemoveChange={tools.setConfirmingRemove}
-            onRemove={tools.handleRemove}
-          />
+            <RegisteredVerifiers
+              verifiers={tools.verifiers}
+              verifiersFailed={tools.verifiersFailed}
+              busy={tools.busy}
+              lastAction={tools.lastAction}
+              activeAddress={tools.activeAddress}
+              confirmingRemove={tools.confirmingRemove}
+              onConfirmingRemoveChange={tools.setConfirmingRemove}
+              onRemove={tools.handleRemove}
+            />
 
-          <ReassignCampaign
-            verifiers={tools.verifiers}
-            reassignCampaignId={tools.reassignCampaignId}
-            onCampaignIdChange={tools.setReassignCampaignId}
-            reassignTo={tools.reassignTo}
-            onReassignToChange={tools.setReassignTo}
-            busy={tools.busy}
-            lastAction={tools.lastAction}
-            onReassign={tools.handleReassign}
-          />
+            <ReassignCampaign
+              verifiers={tools.verifiers}
+              reassignCampaignId={tools.reassignCampaignId}
+              onCampaignIdChange={tools.setReassignCampaignId}
+              reassignTo={tools.reassignTo}
+              onReassignToChange={tools.setReassignTo}
+              busy={tools.busy}
+              lastAction={tools.lastAction}
+              onReassign={tools.handleReassign}
+            />
 
-          {tools.txState.phase !== 'idle' && (
-            <div className="mt-6">
-              <TxStatus state={tools.txState} success={tools.successMessage} />
-            </div>
-          )}
-        </div>
-      )}
+            {tools.txState.phase !== 'idle' && (
+              <div className="mt-6">
+                <TxStatus state={tools.txState} success={tools.successMessage} />
+              </div>
+            )}
+
+            <AdminTokenAllowlist isAdmin={tools.isAdmin} isConnected={tools.isConnected} />
+          </>
+        )}
+
+        <AdminRolesAndSlashing
+          adminAddress={tools.adminAddress}
+          isAdmin={tools.isAdmin}
+          isConnected={tools.isConnected}
+        />
+
+        <AdminTimelockActions isAdmin={tools.isAdmin} isConnected={tools.isConnected} />
+      </div>
     </Container>
   );
 }

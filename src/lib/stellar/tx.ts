@@ -254,11 +254,82 @@ export const aidline = {
     ),
 
   addVerifier: (admin: string, verifier: string, sign: Signer, on?: (s: Status) => void) =>
-    invoke(admin, 'add_verifier', [addr(verifier)], sign, on),
+    invoke(admin, 'add_verifier', [addr(admin), addr(verifier)], sign, on),
 
   /** Deactivates a verifier. Their open campaigns freeze until reassigned or cancelled. */
   removeVerifier: (admin: string, verifier: string, sign: Signer, on?: (s: Status) => void) =>
-    invoke(admin, 'remove_verifier', [addr(verifier)], sign, on),
+    invoke(admin, 'remove_verifier', [addr(admin), addr(verifier)], sign, on),
+
+  grantRole: (
+    admin: string,
+    role: 'Admin' | 'VerifierManager' | 'Slasher',
+    account: string,
+    sign: Signer,
+    on?: (s: Status) => void,
+  ) => invoke(admin, 'grant_role', [xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(role)]), addr(account)], sign, on),
+
+  revokeRole: (
+    admin: string,
+    role: 'Admin' | 'VerifierManager' | 'Slasher',
+    account: string,
+    sign: Signer,
+    on?: (s: Status) => void,
+  ) => invoke(admin, 'revoke_role', [xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(role)]), addr(account)], sign, on),
+
+  setSlasher: (admin: string, slasher: string, sign: Signer, on?: (s: Status) => void) =>
+    invoke(admin, 'set_slasher', [addr(slasher)], sign, on),
+
+  slashVerifier: (
+    caller: string,
+    verifier: string,
+    campaignId: string,
+    amount: bigint,
+    sign: Signer,
+    on?: (s: Status) => void,
+  ) =>
+    invoke(caller, 'slash_verifier', [addr(caller), addr(verifier), u64(campaignId), i128(amount)], sign, on),
+
+  addAllowedToken: (admin: string, token: string, sign: Signer, on?: (s: Status) => void) =>
+    invoke(admin, 'add_allowed_token', [addr(token)], sign, on),
+
+  removeAllowedToken: (admin: string, token: string, sign: Signer, on?: (s: Status) => void) =>
+    invoke(admin, 'remove_allowed_token', [addr(token)], sign, on),
+
+  queueAction: (
+    caller: string,
+    action:
+      | { kind: 'ReassignVerifier'; campaignId: string; verifier: string }
+      | { kind: 'SlashVerifier'; verifier: string; campaignId: string; amount: bigint }
+      | { kind: 'SetBondRequirement'; amount: bigint }
+      | { kind: 'SetBondWithdrawDelay'; delay: bigint },
+    sign: Signer,
+    on?: (s: Status) => void,
+  ) => {
+    const actionVal =
+      action.kind === 'ReassignVerifier'
+        ? xdr.ScVal.scvVec([
+            xdr.ScVal.scvSymbol('ReassignVerifier'),
+            u64(action.campaignId),
+            addr(action.verifier),
+          ])
+        : action.kind === 'SlashVerifier'
+          ? xdr.ScVal.scvVec([
+              xdr.ScVal.scvSymbol('SlashVerifier'),
+              addr(action.verifier),
+              u64(action.campaignId),
+              i128(action.amount),
+            ])
+          : action.kind === 'SetBondRequirement'
+            ? xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('SetBondRequirement'), i128(action.amount)])
+            : xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('SetBondWithdrawDelay'), u64(action.delay)]);
+    return invoke<bigint>(caller, 'queue_action', [actionVal], sign, on);
+  },
+
+  cancelAction: (admin: string, actionId: string, sign: Signer, on?: (s: Status) => void) =>
+    invoke(admin, 'cancel_action', [u64(actionId)], sign, on),
+
+  executeAction: (caller: string, actionId: string, sign: Signer, on?: (s: Status) => void) =>
+    invoke(caller, 'execute_action', [u64(actionId)], sign, on),
 
   /** Moves an open campaign to another registered verifier. */
   reassignVerifier: (

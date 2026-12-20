@@ -257,6 +257,104 @@ export async function getPledge(pledgeId: string | bigint): Promise<Pledge | nul
   };
 }
 
+export type QueuedActionKind =
+  | { kind: 'ReassignVerifier'; campaignId: string; verifier: string }
+  | { kind: 'SlashVerifier'; verifier: string; campaignId: string; amount: bigint }
+  | { kind: 'SetBondRequirement'; amount: bigint }
+  | { kind: 'SetBondWithdrawDelay'; delay: bigint }
+  | { kind: 'Unknown'; raw: unknown };
+
+export interface QueuedActionRecord {
+  id: string;
+  eta: number;
+  action: QueuedActionKind;
+}
+
+function parseQueuedAction(raw: unknown): QueuedActionKind {
+  if (!raw || typeof raw !== 'object') return { kind: 'Unknown', raw };
+  const obj = raw as Record<string, unknown>;
+  if ('ReassignVerifier' in obj) {
+    const v = obj.ReassignVerifier as unknown;
+    if (Array.isArray(v) && v.length >= 2) {
+      return { kind: 'ReassignVerifier', campaignId: String(v[0]), verifier: String(v[1]) };
+    }
+  }
+  if ('SlashVerifier' in obj) {
+    const v = obj.SlashVerifier as unknown;
+    if (Array.isArray(v) && v.length >= 3) {
+      return {
+        kind: 'SlashVerifier',
+        verifier: String(v[0]),
+        campaignId: String(v[1]),
+        amount: BigInt(v[2] as bigint | number | string),
+      };
+    }
+  }
+  if ('SetBondRequirement' in obj) {
+    const v = obj.SetBondRequirement as unknown;
+    const amount = Array.isArray(v) ? v[0] : v;
+    return { kind: 'SetBondRequirement', amount: BigInt(amount as bigint | number | string) };
+  }
+  if ('SetBondWithdrawDelay' in obj) {
+    const v = obj.SetBondWithdrawDelay as unknown;
+    const delay = Array.isArray(v) ? v[0] : v;
+    return { kind: 'SetBondWithdrawDelay', delay: BigInt(delay as bigint | number | string) };
+  }
+  return { kind: 'Unknown', raw };
+}
+
+export async function getQueuedAction(actionId: string | bigint): Promise<QueuedActionRecord | null> {
+  const raw = await simulateRead(
+    config.contractId,
+    'queued_action',
+    nativeToScVal(BigInt(actionId), { type: 'u64' }),
+  );
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const action = parseQueuedAction(r.action);
+  const eta = Number(r.eta ?? 0);
+  return { id: String(actionId), eta, action };
+}
+
+export async function listQueuedActions(maxScan = 100): Promise<QueuedActionRecord[]> {
+  const out: QueuedActionRecord[] = [];
+  let misses = 0;
+  for (let i = 1; i <= maxScan; i += 1) {
+    const item = await getQueuedAction(i);
+    if (item) {
+      out.push(item);
+      misses = 0;
+    } else {
+      misses += 1;
+      if (out.length > 0 && misses >= 10) break;
+    }
+  }
+  return out;
+}
+
+export async function isTokenAllowed(token: string): Promise<boolean | null> {
+  const raw = await simulateRead(config.contractId, 'is_token_allowed', new Address(token).toScVal());
+  return raw === null || raw === undefined ? null : Boolean(raw);
+}
+
+export async function getSlasher(): Promise<string | null> {
+  const raw = await simulateRead(config.contractId, 'get_slasher');
+  return typeof raw === 'string' ? raw : null;
+}
+
+export async function hasRole(
+  role: 'Admin' | 'VerifierManager' | 'Slasher',
+  account: string,
+): Promise<boolean | null> {
+  const raw = await simulateRead(
+    config.contractId,
+    'has_role',
+    xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(role)]),
+    new Address(account).toScVal(),
+  );
+  return raw === null || raw === undefined ? null : Boolean(raw);
+}
+
 export interface SponsorPoolData {
   sponsor: string;
   campaignId: string;

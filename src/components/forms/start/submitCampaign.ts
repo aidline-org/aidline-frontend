@@ -30,6 +30,7 @@ export interface SubmitCampaignOptions {
   beneficiaries: { address: string; share: string }[];
   verifier: string;
   kind: CampaignKind;
+  token?: string;
   deadline: string;
   amounts: (bigint | null)[];
   stretchAmounts: (bigint | null)[];
@@ -67,6 +68,7 @@ export async function submitCampaign({
   beneficiaries,
   verifier,
   kind,
+  token,
   deadline,
   amounts,
   stretchAmounts,
@@ -163,6 +165,7 @@ export async function submitCampaign({
           ? await aidline.createCampaignBeneficiaries(
               {
                 ...baseParams,
+                token,
                 beneficiaries: beneficiaries.map(({ address: recipient, share }) => ({
                   address: recipient.trim(),
                   bps: Math.round(Number(share) * 100),
@@ -173,7 +176,7 @@ export async function submitCampaign({
             )
           : stretchAmounts.length > 0
             ? await aidline.createCampaignWithStretch(
-                { ...baseParams, stretchMilestones: stretchAmounts as bigint[] },
+                { ...baseParams, token, stretchMilestones: stretchAmounts as bigint[] },
                 sign,
                 on,
               )
@@ -181,12 +184,19 @@ export async function submitCampaign({
               ? await aidline.createCampaignWithDueDates(
                   {
                     ...baseParams,
+                    token,
                     milestoneDueDates: milestoneDueDates.map((d) => new Date(`${d}T23:59:59Z`)),
                   },
                   sign,
                   on,
                 )
-              : await aidline.createCampaign(baseParams, sign, on);
+              : token
+                ? await aidline.createCampaignMinDonation(
+                    { ...baseParams, token, minDonation: 0n },
+                    sign,
+                    on,
+                  )
+                : await aidline.createCampaign(baseParams, sign, on);
       createdId = String(r.value);
       return r;
     },
