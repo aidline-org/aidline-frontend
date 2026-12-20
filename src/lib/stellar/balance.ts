@@ -299,6 +299,63 @@ export function contributionOf(campaignId: string, donor: string): Promise<bigin
   ]);
 }
 
+export type EffectiveStatus = 'active' | 'completed' | 'cancelled' | 'expired';
+
+/**
+ * Reads the contract's authoritative `effective_status` for a campaign.
+ * Returns null when the contract cannot be reached so the caller can fall back
+ * to the API-supplied status.
+ */
+export async function getEffectiveStatus(
+  campaignId: string | bigint,
+): Promise<EffectiveStatus | null> {
+  const raw = await simulateRead(
+    config.contractId,
+    'effective_status',
+    nativeToScVal(BigInt(campaignId), { type: 'u64' }),
+  );
+  if (raw === null || raw === undefined) return null;
+  const tag = enumTag(raw).toLowerCase();
+  if (tag === 'active' || tag === 'completed' || tag === 'cancelled' || tag === 'expired') {
+    return tag as EffectiveStatus;
+  }
+  return null;
+}
+
+/**
+ * Reads the exact amount still needed to reach the campaign goal straight from
+ * the contract. Returns null when the contract cannot be reached.
+ */
+export async function getRemainingToGoal(campaignId: string | bigint): Promise<bigint | null> {
+  const raw = await simulateRead(
+    config.contractId,
+    'remaining_to_goal',
+    nativeToScVal(BigInt(campaignId), { type: 'u64' }),
+  );
+  if (raw === null || raw === undefined) return null;
+  try {
+    const v = BigInt(raw as bigint | number | string);
+    return v >= 0n ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Reads the index of the next milestone to be released from the contract.
+ * Returns null when the contract cannot be reached or no next milestone exists.
+ */
+export async function getNextMilestone(campaignId: string | bigint): Promise<number | null> {
+  const raw = await simulateRead(
+    config.contractId,
+    'next_milestone',
+    nativeToScVal(BigInt(campaignId), { type: 'u64' }),
+  );
+  if (raw === null || raw === undefined) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
 /**
  * Reads the admin address straight from the Aidline contract using a read-only simulation call.
  * Returns null when the contract is not configured, does not respond, or has no admin.

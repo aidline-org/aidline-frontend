@@ -23,10 +23,21 @@ export function MilestoneLedger({
   verifierName: string | null;
   stretchMilestoneCount?: number;
   beneficiaries?: CampaignBeneficiary[] | null;
+  contractNextMilestone,
+  effectiveStatus,
+}: {
+  campaign: CampaignDetail;
+  verifierName: string | null;
+  contractNextMilestone?: number | null;
+  effectiveStatus?: string | null;
 }) {
   const { locale, t } = useI18n();
   const k = KIND[campaign.kind];
-  const nextIndex = campaign.status === 'active' ? campaign.milestonesReleased : -1;
+  const resolvedStatus = effectiveStatus ?? campaign.status;
+  const nextIndex =
+    resolvedStatus === 'active'
+      ? (contractNextMilestone ?? campaign.milestonesReleased)
+      : -1;
   const cumulative = campaign.milestones.reduce<bigint[]>(
     (acc, m) => [...acc, (acc.at(-1) ?? 0n) + BigInt(m.amount)],
     [],
@@ -281,6 +292,19 @@ export function MilestoneLedger({
               </div>
             </li>
           </Fragment>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-2 text-[0.9375rem] text-ink-muted">
+                  {resolvedStatus === 'active'
+                    ? isCovered
+                      ? t('ledger.covered')
+                      : t('ledger.notCovered')
+                    : t('ledger.notReleased')}
+                </p>
+              )}
+            </div>
+          </li>
         );
       })}
     </ol>

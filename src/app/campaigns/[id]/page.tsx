@@ -38,6 +38,11 @@ import {
   getCampaignEscrow,
   getSponsorPool,
   getStretchMilestoneCount,
+  getCampaignEscrow,
+  getEffectiveStatus,
+  getNextMilestone,
+  getRemainingToGoal,
+  getSponsorPool,
 } from '@/lib/stellar/balance';
 
 async function load(id: string) {
@@ -91,10 +96,19 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
           .reduce((sum, milestone) => sum + BigInt(milestone.amount), 0n)
           .toString()
       : undefined;
+  const [verifier, onChainEscrow, effectiveStatusRaw, contractNextMilestone, contractRemaining, ...pools] = await Promise.all([
+    safe(() => api.verifier(campaign.verifier)),
+    safe(() => getCampaignEscrow(campaign.id)),
+    safe(() => getEffectiveStatus(campaign.id)),
+    safe(() => getNextMilestone(campaign.id)),
+    safe(() => getRemainingToGoal(campaign.id)),
+    ...sponsorCandidates.map((sponsor) => safe(() => getSponsorPool(campaign.id, sponsor))),
+  ]);
   const sponsorPool = pools.find((p) => p !== null) ?? null;
   const k = KIND[campaign.kind];
   const m = campaign.metadata;
-  const refundable = campaign.status === 'cancelled' || campaign.status === 'expired';
+  const status = effectiveStatusRaw ?? campaign.status;
+  const refundable = status === 'cancelled' || status === 'expired';
   const apiEscrow =
     BigInt(campaign.raised) - BigInt(campaign.released) - BigInt(campaign.refunded ?? '0');
 
@@ -137,7 +151,7 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
               <span className="text-rule"> / </span>
               <span className="text-ink-muted">{m?.location ?? 'Unknown location'}</span>
               <span className="text-rule"> / </span>
-              <span className="text-ink-muted">{STATUS_LABEL[campaign.status]}</span>
+              <span className="text-ink-muted">{STATUS_LABEL[status]}</span>
             </p>
             <h1 className="mt-4 text-[2.5rem] sm:text-[3.25rem]">
               {m?.title ?? `Campaign #${campaign.id}`}
@@ -195,6 +209,8 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
                 verifierName={verifier?.orgName ?? null}
                 stretchMilestoneCount={stretchCount}
                 beneficiaries={onChainBeneficiaries}
+                contractNextMilestone={contractNextMilestone}
+                effectiveStatus={status}
               />
             </div>
           </section>
@@ -250,9 +266,9 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
                   {campaign.donorCount} donor{campaign.donorCount === 1 ? '' : 's'}
                 </span>
                 <span>
-                  {campaign.status === 'active'
+                  {status === 'active'
                     ? deadlineLabel(campaign.deadline)
-                    : STATUS_LABEL[campaign.status]}
+                    : STATUS_LABEL[status]}
                 </span>
               </p>
             </section>
@@ -266,9 +282,9 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
             <SponsorPoolPanel campaign={campaign} initialPool={sponsorPool} />
 
             <section>
-              {campaign.status === 'active' && <DonatePanel campaign={campaign} />}
+              {status === 'active' && <DonatePanel campaign={campaign} contractRemaining={contractRemaining} />}
               {refundable && <RefundPanel campaign={campaign} />}
-              {campaign.status === 'completed' && (
+              {status === 'completed' && (
                 <p className="text-[0.9375rem]">
                   Every milestone has been verified and released. Thank you to everyone who gave.
                 </p>
