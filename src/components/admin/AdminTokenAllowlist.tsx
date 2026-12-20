@@ -79,7 +79,9 @@ export function AdminTokenAllowlist({
         setWarning('No campaigns found. Removing this token should not affect existing campaigns.');
       }
     } catch {
-      setWarning('Could not check campaigns. Removing a token may affect campaigns that already use it.');
+      setWarning(
+        'Could not check campaigns. Removing a token may affect campaigns that already use it.',
+      );
     }
     setConfirmRemove(tokenAddress);
   };
@@ -97,8 +99,16 @@ export function AdminTokenAllowlist({
 
       <div className="flex gap-3">
         <div className="flex-1">
-          <label className="label" htmlFor="allow-token">Token contract address</label>
-          <input id="allow-token" className="field font-mono text-sm" value={token} onChange={(e) => setToken(e.target.value)} placeholder="C..." />
+          <label className="label" htmlFor="allow-token">
+            Token contract address
+          </label>
+          <input
+            id="allow-token"
+            className="field font-mono text-sm"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            placeholder="C..."
+          />
         </div>
         <div className="flex items-end">
           <button
@@ -107,18 +117,23 @@ export function AdminTokenAllowlist({
             disabled={addTx.busy || !address || !token.trim()}
             onClick={() => {
               const t = token.trim();
-              void addTx.run((on) => aidline.addAllowedToken(address!, t, sign, on), async () => {
-                remember(t);
-                await refresh(Array.from(new Set([...tokens, t])));
-                return true;
-              });
+              void addTx.run(
+                (on) => aidline.addAllowedToken(address!, t, sign, on),
+                async () => {
+                  remember(t);
+                  await refresh(Array.from(new Set([...tokens, t])));
+                  return true;
+                },
+              );
             }}
           >
             Add token
           </button>
         </div>
       </div>
-      {addTx.state.phase !== 'idle' && <TxStatus state={addTx.state} success="Token added to allowlist." />}
+      {addTx.state.phase !== 'idle' && (
+        <TxStatus state={addTx.state} success="Token added to allowlist." />
+      )}
 
       <div className="space-y-2">
         <p className="label">Known tokens</p>
@@ -140,8 +155,21 @@ export function AdminTokenAllowlist({
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <button type="button" className="btn btn-secondary" onClick={() => void refresh([t])}>Check</button>
-                  <button type="button" className="btn btn-secondary" disabled={removeTx.busy} onClick={() => void checkCampaignImpact(t)}>Remove</button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => void refresh([t])}
+                  >
+                    Check
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={removeTx.busy}
+                    onClick={() => void checkCampaignImpact(t)}
+                  >
+                    Remove
+                  </button>
                 </div>
               </li>
             ))}
@@ -161,21 +189,35 @@ export function AdminTokenAllowlist({
               disabled={removeTx.busy || !address}
               onClick={() => {
                 const t = confirmRemove;
-                void removeTx.run((on) => aidline.removeAllowedToken(address!, t, sign, on), async () => {
-                  await refresh([t]);
-                  setConfirmRemove(null);
-                  setWarning(null);
-                  return true;
-                });
+                void removeTx.run(
+                  (on) => aidline.removeAllowedToken(address!, t, sign, on),
+                  async () => {
+                    await refresh([t]);
+                    setConfirmRemove(null);
+                    setWarning(null);
+                    return true;
+                  },
+                );
               }}
             >
               Confirm remove
             </button>
-            <button type="button" className="btn btn-secondary" onClick={() => { setConfirmRemove(null); setWarning(null); }}>Cancel</button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setConfirmRemove(null);
+                setWarning(null);
+              }}
+            >
+              Cancel
+            </button>
           </div>
         </div>
       )}
-      {removeTx.state.phase !== 'idle' && <TxStatus state={removeTx.state} success="Token removed from allowlist." />}
+      {removeTx.state.phase !== 'idle' && (
+        <TxStatus state={removeTx.state} success="Token removed from allowlist." />
+      )}
     </section>
   );
 }

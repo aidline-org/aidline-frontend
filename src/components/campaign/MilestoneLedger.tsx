@@ -7,6 +7,7 @@ import { INTL_TAG } from '@/i18n';
 import type { CampaignDetail } from '@/lib/api';
 import { explorer } from '@/lib/config';
 import { formatAmount, formatDate, shortAddress } from '@/lib/format';
+import { milestoneRejectionLabel } from '@/lib/rejection';
 import type { CampaignBeneficiary } from '@/lib/stellar/balance';
 import { TxLink } from '@/components/ui/TxLink';
 
@@ -108,6 +109,8 @@ export function MilestoneLedger({
         const image = m.proof?.files.filter((f) => f.type.startsWith('image/')) ?? [];
         const docs = m.proof?.files.filter((f) => !f.type.startsWith('image/')) ?? [];
         const fee = m.released && m.fee && /^\d+$/.test(m.fee) ? BigInt(m.fee) : 0n;
+        const rejectionLabel = milestoneRejectionLabel(m);
+        const rejection = m.rejection ?? null;
         const advance =
           m.index === 0 && campaign.emergencyAdvance
             ? BigInt(campaign.emergencyAdvance.amount)
@@ -179,6 +182,36 @@ export function MilestoneLedger({
                       date: formatDate(m.dueDate, INTL_TAG[locale]),
                     })}
                   </p>
+                )}
+
+                {rejectionLabel && (
+                  <div className="mt-3 space-y-2 border-l-2 border-rule pl-3">
+                    <p className="text-[0.9375rem] text-danger">
+                      <span className="kicker text-danger">Rejected</span>
+                      <span className="mt-1 block">{rejectionLabel}</span>
+                    </p>
+                    {rejection?.detailsUri && (
+                      <a
+                        href={rejection.detailsUri}
+                        className="link text-[0.875rem]"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Details from the verifier
+                      </a>
+                    )}
+                    {(rejection?.rejectedAt || rejection?.txHash) && (
+                      <p className="text-[0.8125rem] text-ink-muted">
+                        {rejection.rejectedAt
+                          ? t('ledger.rejectedDate', {
+                              date: formatDate(rejection.rejectedAt, INTL_TAG[locale]),
+                            })
+                          : null}
+                        {rejection.rejectedAt && rejection.txHash && ' · '}
+                        {rejection.txHash && <TxLink hash={rejection.txHash} />}
+                      </p>
+                    )}
+                  </div>
                 )}
 
                 {m.released && m.releasedAt ? (
@@ -273,7 +306,7 @@ export function MilestoneLedger({
                       </ul>
                     )}
                   </div>
-                ) : (
+                ) : rejectionLabel ? null : (
                   <p className="mt-2 text-[0.9375rem] text-ink-muted">
                     {isStretch && !mainGoalReached
                       ? 'Locked until the main goal is reached.'

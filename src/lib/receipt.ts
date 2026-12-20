@@ -28,9 +28,7 @@ export function isLikelyTxHash(value: string): boolean {
 }
 
 export type ReceiptLoadResult =
-  | { status: 'ok'; receipt: DonationReceipt }
-  | { status: 'unavailable' }
-  | { status: 'not_found' };
+  { status: 'ok'; receipt: DonationReceipt } | { status: 'unavailable' } | { status: 'not_found' };
 
 export async function loadReceipt(txHash: string): Promise<ReceiptLoadResult> {
   try {
