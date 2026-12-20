@@ -51,7 +51,9 @@ export function useStartCampaignForm({
   const [milestoneDueDates, setMilestoneDueDates] = useState(['', '']);
   const [stretchMilestones, setStretchMilestones] = useState<string[]>([]);
   const [selectedToken, setSelectedToken] = useState(config.tokenId);
-  const [allowedTokens, setAllowedTokens] = useState<string[]>(config.tokenId ? [config.tokenId] : []);
+  const [allowedTokens, setAllowedTokens] = useState<string[]>(
+    config.tokenId ? [config.tokenId] : [],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -60,19 +62,23 @@ export function useStartCampaignForm({
       try {
         const raw = window.localStorage.getItem('aidline.allowed-tokens');
         const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-        return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+        return Array.isArray(parsed)
+          ? parsed.filter((v): v is string => typeof v === 'string')
+          : [];
       } catch {
         return [] as string[];
       }
     })();
     const candidates = Array.from(new Set([config.tokenId, ...known].filter(Boolean)));
-    void Promise.all(candidates.map(async (t) => ({ t, allowed: await isTokenAllowed(t) }))).then((rows) => {
-      if (cancelled) return;
-      const allowed = rows.filter((r) => r.allowed === true).map((r) => r.t);
-      const next = allowed.length > 0 ? allowed : (config.tokenId ? [config.tokenId] : []);
-      setAllowedTokens(next);
-      setSelectedToken((current) => (next.includes(current) ? current : (next[0] ?? '')));
-    });
+    void Promise.all(candidates.map(async (t) => ({ t, allowed: await isTokenAllowed(t) }))).then(
+      (rows) => {
+        if (cancelled) return;
+        const allowed = rows.filter((r) => r.allowed === true).map((r) => r.t);
+        const next = allowed.length > 0 ? allowed : config.tokenId ? [config.tokenId] : [];
+        setAllowedTokens(next);
+        setSelectedToken((current) => (next.includes(current) ? current : (next[0] ?? '')));
+      },
+    );
     return () => {
       cancelled = true;
     };

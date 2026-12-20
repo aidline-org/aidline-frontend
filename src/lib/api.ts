@@ -47,6 +47,16 @@ export interface Proof {
   files: ProofFile[];
 }
 
+/** A verifier's rejection of a milestone, with the contract reason code. */
+export interface MilestoneRejection {
+  /** Contract `RejectionReason` code (1 to 4). */
+  reason: number;
+  /** Off-chain note or document URI from the verifier, if any. */
+  detailsUri: string | null;
+  rejectedAt?: string | null;
+  txHash?: string | null;
+}
+
 export interface Milestone {
   index: number;
   amount: string;
@@ -57,6 +67,10 @@ export interface Milestone {
   proofUri: string | null;
   proof: Proof | null;
   fee?: string | null;
+  /** Set by the API when a verifier has rejected this milestone. */
+  rejected?: boolean;
+  /** Reason and details of the rejection, when the API has them. */
+  rejection?: MilestoneRejection | null;
 }
 
 export interface EmergencyAdvance {

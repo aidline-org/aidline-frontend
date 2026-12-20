@@ -312,10 +312,10 @@ describe('aidline wrappers', () => {
 
   it('runs the verifier administration wrappers', async () => {
     await aidline.addVerifier(account, account, sign);
-    expect(lastCall()).toEqual({ method: 'add_verifier', args: [account] });
+    expect(lastCall()).toEqual({ method: 'add_verifier', args: [account, account] });
 
     await aidline.removeVerifier(account, account, sign);
-    expect(lastCall()).toEqual({ method: 'remove_verifier', args: [account] });
+    expect(lastCall()).toEqual({ method: 'remove_verifier', args: [account, account] });
 
     await aidline.reassignVerifier(account, '7', account, sign);
     expect(lastCall()).toEqual({ method: 'reassign_verifier', args: [7n, account] });

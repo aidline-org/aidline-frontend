@@ -11,6 +11,7 @@ import {
 
 import { config } from '../config';
 import { formatAmount } from '../format';
+import type { RejectionReasonCode } from '../rejection';
 
 /** Signs a base64 transaction envelope and returns the signed envelope. */
 export type Signer = (txXdr: string) => Promise<string>;
@@ -174,6 +175,21 @@ export const aidline = {
     on?: (s: Status) => void,
   ) => invoke<bigint>(verifier, 'approve_milestone', [u64(campaignId), str(proofUri)], sign, on),
 
+  /**
+   * Rejects the next pending milestone with a contract reason code and an
+   * optional details URI. Funds do not move. Reason `2` (fraud) also cancels
+   * the campaign so donors can claim refunds.
+   */
+  rejectMilestone: (
+    verifier: string,
+    campaignId: string,
+    reason: RejectionReasonCode,
+    detailsUri: string,
+    sign: Signer,
+    on?: (s: Status) => void,
+  ) =>
+    invoke(verifier, 'reject_milestone', [u64(campaignId), u32(reason), str(detailsUri)], sign, on),
+
   /** Adds the donor's vote, weighted by what they gave, to cancel a campaign.
    * Returns true when this vote reaches the quorum and cancels it. */
   voteCancel: (donor: string, campaignId: string, sign: Signer, on?: (s: Status) => void) =>
@@ -266,7 +282,14 @@ export const aidline = {
     account: string,
     sign: Signer,
     on?: (s: Status) => void,
-  ) => invoke(admin, 'grant_role', [xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(role)]), addr(account)], sign, on),
+  ) =>
+    invoke(
+      admin,
+      'grant_role',
+      [xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(role)]), addr(account)],
+      sign,
+      on,
+    ),
 
   revokeRole: (
     admin: string,
@@ -274,7 +297,14 @@ export const aidline = {
     account: string,
     sign: Signer,
     on?: (s: Status) => void,
-  ) => invoke(admin, 'revoke_role', [xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(role)]), addr(account)], sign, on),
+  ) =>
+    invoke(
+      admin,
+      'revoke_role',
+      [xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(role)]), addr(account)],
+      sign,
+      on,
+    ),
 
   setSlasher: (admin: string, slasher: string, sign: Signer, on?: (s: Status) => void) =>
     invoke(admin, 'set_slasher', [addr(slasher)], sign, on),
@@ -287,7 +317,13 @@ export const aidline = {
     sign: Signer,
     on?: (s: Status) => void,
   ) =>
-    invoke(caller, 'slash_verifier', [addr(caller), addr(verifier), u64(campaignId), i128(amount)], sign, on),
+    invoke(
+      caller,
+      'slash_verifier',
+      [addr(caller), addr(verifier), u64(campaignId), i128(amount)],
+      sign,
+      on,
+    ),
 
   addAllowedToken: (admin: string, token: string, sign: Signer, on?: (s: Status) => void) =>
     invoke(admin, 'add_allowed_token', [addr(token)], sign, on),

@@ -62,8 +62,9 @@ export function useCampaignDraft(fields: CampaignDraft) {
     };
     if (isCampaignDraftEmpty(draft)) {
       clearCampaignDraft();
-      setDraftStatus('idle');
-      return;
+      // Reset the status after this render, as the effect lint rules require.
+      const resetTimer = window.setTimeout(() => setDraftStatus('idle'), 0);
+      return () => window.clearTimeout(resetTimer);
     }
     const timer = window.setTimeout(() => {
       setDraftStatus(saveCampaignDraft(draft) ? 'saved' : 'unavailable');

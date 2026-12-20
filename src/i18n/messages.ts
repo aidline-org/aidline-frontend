@@ -300,6 +300,7 @@ export const en = {
   'ledger.covered': 'Covered by escrow. Awaiting verification.',
   'ledger.notCovered': 'Escrow does not cover this milestone yet.',
   'ledger.notReleased': 'Not released. Unspent funds can be reclaimed by donors.',
+  'ledger.rejectedDate': 'Rejected {date}',
 
   'stamp.verified': 'Verified',
 };
@@ -601,6 +602,7 @@ export const fr: Record<MessageKey, string> = {
   'ledger.covered': 'Couvert par le séquestre. En attente de vérification.',
   'ledger.notCovered': 'Le séquestre ne couvre pas encore cette étape.',
   'ledger.notReleased': 'Non versée. Les donateurs peuvent récupérer les fonds non dépensés.',
+  'ledger.rejectedDate': 'Rejetée le {date}',
 
   'stamp.verified': 'Vérifié',
 };
@@ -897,6 +899,7 @@ export const es: Record<MessageKey, string> = {
   'ledger.covered': 'Cubierto por el depósito en garantía. Pendiente de verificación.',
   'ledger.notCovered': 'El depósito en garantía aún no cubre este hito.',
   'ledger.notReleased': 'No desembolsado. Los donantes pueden recuperar los fondos no gastados.',
+  'ledger.rejectedDate': 'Rechazado el {date}',
 
   'stamp.verified': 'Verificado',
 };

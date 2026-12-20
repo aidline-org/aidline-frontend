@@ -65,7 +65,9 @@ describe('loadReceipt', () => {
     const fetchMock = vi.fn(async () => respond(200, receipt));
     vi.stubGlobal('fetch', fetchMock);
     await expect(loadReceipt('abc123')).resolves.toEqual({ status: 'ok', receipt });
-    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe(`${config.apiUrl}/receipts/abc123`);
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe(
+      `${config.apiUrl}/receipts/abc123`,
+    );
   });
 
   it('falls back to the donation endpoint when the receipt endpoint is missing', async () => {
@@ -75,7 +77,9 @@ describe('loadReceipt', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     await expect(loadReceipt('abc123')).resolves.toEqual({ status: 'ok', receipt });
-    expect(String((fetchMock.mock.calls[1] as unknown[])[0])).toBe(`${config.apiUrl}/donations/abc123`);
+    expect(String((fetchMock.mock.calls[1] as unknown[])[0])).toBe(
+      `${config.apiUrl}/donations/abc123`,
+    );
   });
 
   it('returns unavailable (not not-found) for a valid-looking hash when endpoints are missing', async () => {

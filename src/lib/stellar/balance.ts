@@ -303,7 +303,9 @@ function parseQueuedAction(raw: unknown): QueuedActionKind {
   return { kind: 'Unknown', raw };
 }
 
-export async function getQueuedAction(actionId: string | bigint): Promise<QueuedActionRecord | null> {
+export async function getQueuedAction(
+  actionId: string | bigint,
+): Promise<QueuedActionRecord | null> {
   const raw = await simulateRead(
     config.contractId,
     'queued_action',
@@ -320,7 +322,7 @@ export async function listQueuedActions(maxScan = 100): Promise<QueuedActionReco
   const out: QueuedActionRecord[] = [];
   let misses = 0;
   for (let i = 1; i <= maxScan; i += 1) {
-    const item = await getQueuedAction(i);
+    const item = await getQueuedAction(String(i));
     if (item) {
       out.push(item);
       misses = 0;
@@ -333,7 +335,11 @@ export async function listQueuedActions(maxScan = 100): Promise<QueuedActionReco
 }
 
 export async function isTokenAllowed(token: string): Promise<boolean | null> {
-  const raw = await simulateRead(config.contractId, 'is_token_allowed', new Address(token).toScVal());
+  const raw = await simulateRead(
+    config.contractId,
+    'is_token_allowed',
+    new Address(token).toScVal(),
+  );
   return raw === null || raw === undefined ? null : Boolean(raw);
 }
 

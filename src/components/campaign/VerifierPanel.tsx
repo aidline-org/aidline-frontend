@@ -22,6 +22,14 @@ import {
   proofUploadHint,
   PROOF_UPLOAD_ACCEPT,
 } from '@/lib/proofUpload';
+import {
+  MAX_REJECTION_DETAILS_URI_LENGTH,
+  milestoneRejectionLabel,
+  REJECTION_REASONS,
+  rejectionDetailsForm,
+  rejectionReasonDescription,
+  type RejectionReasonCode,
+} from '@/lib/rejection';
 import { describeError } from '@/lib/stellar/errors';
 import { getApprovalGate, type ApprovalGate } from '@/lib/stellar/balance';
 import { PAUSED_REASON, useContractPaused } from '@/lib/useContractPaused';
@@ -50,6 +58,11 @@ export function VerifierPanel({ campaign }: { campaign: CampaignDetail }) {
   const [gate, setGate] = useState<ApprovalGate | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const uploadedProof = useRef<CachedUpload<string, ProofPreview[]> | null>(null);
+  const rejectTx = useTx();
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState<RejectionReasonCode>(REJECTION_REASONS[0].code);
+  const [rejectNote, setRejectNote] = useState('');
+  const [rejectError, setRejectError] = useState<string | null>(null);
 
   useEffect(
     () => () => {
@@ -169,6 +182,44 @@ export function VerifierPanel({ campaign }: { campaign: CampaignDetail }) {
       setNote('');
       clearProofs();
       if (fileInput.current) fileInput.current.value = '';
+    }
+  };
+
+  const submitRejection = async () => {
+    setRejectError(null);
+    const form = rejectionDetailsForm(campaign.id, next.index, rejectNote);
+    let detailsUri = '';
+    if (form) {
+      try {
+        detailsUri = (await api.uploadProof(form)).uri;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 429) {
+          const seconds = err.retryAfterSeconds ?? 60;
+          setRateLimitedUntil(Date.now() + seconds * 1000);
+          setRejectError(rateLimitWaitMessage(seconds));
+        } else {
+          setRejectError(describeError(err));
+        }
+        return;
+      }
+      if (detailsUri.length > MAX_REJECTION_DETAILS_URI_LENGTH) {
+        setRejectError('The details link is too long for the contract. Use a shorter note.');
+        return;
+      }
+    }
+    const ok = await rejectTx.run(
+      (on) => aidline.rejectMilestone(address, campaign.id, reason, detailsUri, sign, on),
+      async () => {
+        const fresh = await api.campaign(campaign.id);
+        return (
+          fresh.status === 'cancelled' ||
+          milestoneRejectionLabel(fresh.milestones[next.index]) !== null
+        );
+      },
+    );
+    if (ok) {
+      setRejectNote('');
+      setRejecting(false);
     }
   };
 
@@ -307,6 +358,115 @@ export function VerifierPanel({ campaign }: { campaign: CampaignDetail }) {
           )}
         </form>
       )}
+      <div className="mt-6 border-t border-rule pt-4">
+        {!rejecting ? (
+          <button
+            type="button"
+            className="link text-[0.9375rem]"
+            onClick={() => setRejecting(true)}
+          >
+            Reject this milestone
+          </button>
+        ) : (
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitRejection();
+            }}
+          >
+            <div>
+              <p className="kicker text-ink">Reject milestone {next.index + 1}</p>
+              <p className="mt-2 text-[0.9375rem]">
+                Rejecting does not pay this milestone. The campaign stays open, so you can approve
+                it later with better evidence.
+              </p>
+            </div>
+            <div>
+              <label className="label" htmlFor="reject-reason">
+                Why do you reject it?
+              </label>
+              <select
+                id="reject-reason"
+                className="field"
+                value={reason}
+                onChange={(e) => setReason(Number(e.target.value) as RejectionReasonCode)}
+                disabled={rejectTx.busy}
+                required
+              >
+                {REJECTION_REASONS.map((option) => (
+                  <option key={option.code} value={option.code}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="hint">{rejectionReasonDescription(reason)}</p>
+            </div>
+            <div>
+              <label className="label" htmlFor="reject-note">
+                Details <span className="text-ink-muted">(optional)</span>
+              </label>
+              <textarea
+                id="reject-note"
+                className="field min-h-20"
+                placeholder="Receipts are missing for the second delivery."
+                value={rejectNote}
+                onChange={(e) => setRejectNote(e.target.value)}
+                maxLength={2000}
+                disabled={rejectTx.busy}
+              />
+              <p className="hint">
+                Your note is uploaded and published as the details link, the same way as a proof.
+              </p>
+            </div>
+            {reason === 2 && (
+              <p className="text-[0.9375rem] text-danger" role="status">
+                Fraud also cancels the campaign. Donors can then claim their unspent funds.
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                className="btn btn-secondary"
+                disabled={rejectTx.busy || paused || isWrongNetwork || rateLimited}
+              >
+                Reject this milestone
+              </button>
+              <button
+                type="button"
+                className="link text-[0.9375rem]"
+                onClick={() => {
+                  setRejecting(false);
+                  setRejectNote('');
+                  setRejectError(null);
+                }}
+                disabled={rejectTx.busy}
+              >
+                Keep it pending
+              </button>
+            </div>
+            {isWrongNetwork && (
+              <p className="text-xs text-danger" role="status">
+                Switch your wallet to {config.network} to continue.
+              </p>
+            )}
+            {paused && (
+              <p className="text-xs text-danger" role="status">
+                {PAUSED_REASON}
+              </p>
+            )}
+            {rejectError && (
+              <p role="alert" className="text-[0.9375rem] text-danger">
+                {rejectError}
+              </p>
+            )}
+          </form>
+        )}
+        <TxStatus
+          state={rejectTx.state}
+          success="Milestone rejected. The reason is now public on this page."
+        />
+      </div>
       <TxStatus
         state={state}
         success="Milestone released. The evidence is now public on this page."
