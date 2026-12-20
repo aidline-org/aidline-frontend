@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { TxStatus } from '@/components/ui/TxStatus';
 import { useWallet } from '@/components/wallet/WalletProvider';
 import type { CampaignDetail } from '@/lib/api';
@@ -10,7 +11,7 @@ import { formatAmount, parseAmount } from '@/lib/format';
 import { poolAfterDeposit, refreshSponsorPool, type SponsorPoolRefresh } from '@/lib/sponsorPool';
 import { getSponsorPool, type SponsorPoolData } from '@/lib/stellar/balance';
 import { aidline } from '@/lib/stellar/tx';
-import { PAUSED_REASON, useContractPaused } from '@/lib/useContractPaused';
+import { useContractPaused } from '@/lib/useContractPaused';
 import { useTx } from '@/lib/useTx';
 
 import { SponsorPool } from './SponsorPool';
@@ -37,6 +38,7 @@ export function SponsorPoolPanel({
   initialPool: SponsorPoolData | null;
 }) {
   const { address, state: wallet, balance, connect, sign, refreshBalance } = useWallet();
+  const { t } = useI18n();
   const { state, run, reset, busy } = useTx();
   const paused = useContractPaused();
 
@@ -99,14 +101,14 @@ export function SponsorPoolPanel({
 
   const amountError =
     amount === null
-      ? 'Enter an amount like 100 or 25.5.'
+      ? t('sponsorPool.amountErrorFormat')
       : amount <= 0n
-        ? 'Enter an amount greater than zero.'
+        ? t('sponsorPool.amountErrorZero')
         : balance !== null && amount > balance
-          ? `Your wallet holds ${formatAmount(balance)}.`
+          ? t('sponsorPool.amountErrorBalance', { amount: formatAmount(balance) })
           : null;
 
-  const ratioError = ratioBps === null ? 'Enter a match percentage between 0.01% and 100%.' : null;
+  const ratioError = ratioBps === null ? t('sponsorPool.ratioError') : null;
 
   const depositInvalid = amountError ?? ratioError;
 
@@ -165,14 +167,14 @@ export function SponsorPoolPanel({
     <div className="space-y-5">
       {paused && (
         <p className="text-xs text-danger" role="status">
-          {PAUSED_REASON}
+          {t('sponsorPool.paused')}
         </p>
       )}
       {poolStale && (
         <div className="text-xs" role="status">
           <p className="text-danger">
-            The matching pool could not be refreshed from the network.
-            {pool ? ' Showing the last known amounts.' : ''}
+            {t('sponsorPool.stale')}
+            {pool ? ` ${t('sponsorPool.staleLastKnown')}` : ''}
           </p>
           <button
             type="button"
@@ -180,7 +182,7 @@ export function SponsorPoolPanel({
             disabled={refreshing}
             onClick={() => void retryRefresh()}
           >
-            {refreshing ? 'Refreshing' : 'Refresh pool'}
+            {refreshing ? t('sponsorPool.refreshing') : t('sponsorPool.refresh')}
           </button>
         </div>
       )}
@@ -195,13 +197,10 @@ export function SponsorPoolPanel({
                 disabled={busy || paused}
                 onClick={() => void handleReturn()}
               >
-                Return unused matching funds ({formatAmount(pool.remaining)})
+                {t('sponsorPool.returnFunds', { amount: formatAmount(pool.remaining) })}
               </button>
               {lastAction === 'return' && (
-                <TxStatus
-                  state={state}
-                  success="Unused matching funds were returned to your wallet."
-                />
+                <TxStatus state={state} success={t('sponsorPool.returnSuccess')} />
               )}
             </div>
           )}
@@ -210,10 +209,8 @@ export function SponsorPoolPanel({
 
       {canDeposit && (
         <section className="border-t border-rule pt-5">
-          <p className="kicker">Sponsor matching</p>
-          <p className="mt-2 text-[0.9375rem] text-ink-soft">
-            Commit funds up front to match incoming donations up to your pool cap.
-          </p>
+          <p className="kicker">{t('sponsorPool.kicker')}</p>
+          <p className="mt-2 text-[0.9375rem] text-ink-soft">{t('sponsorPool.commitIntro')}</p>
 
           <form
             noValidate
@@ -225,7 +222,7 @@ export function SponsorPoolPanel({
           >
             <div>
               <label className="label" htmlFor="sponsor-amount">
-                Pool amount and cap
+                {t('sponsorPool.amountLabel')}
               </label>
               <div className="flex">
                 <input
@@ -242,13 +239,13 @@ export function SponsorPoolPanel({
                   {config.tokenSymbol}
                 </span>
               </div>
-              <p className="hint">Deposited up front as the maximum total match.</p>
+              <p className="hint">{t('sponsorPool.amountHint')}</p>
               {amountError && <p className="mt-1.5 text-[0.8125rem] text-danger">{amountError}</p>}
             </div>
 
             <div>
               <label className="label" htmlFor="sponsor-ratio">
-                Match rate
+                {t('sponsorPool.ratioLabel')}
               </label>
               <div className="mb-2 flex gap-2">
                 {RATIO_PRESETS.map((preset) => (
@@ -284,7 +281,7 @@ export function SponsorPoolPanel({
                   %
                 </span>
               </div>
-              <p className="hint">Percentage of each donation matched (0.01% to 100%).</p>
+              <p className="hint">{t('sponsorPool.ratioHint')}</p>
               {ratioError && <p className="mt-1.5 text-[0.8125rem] text-danger">{ratioError}</p>}
             </div>
 
@@ -294,8 +291,9 @@ export function SponsorPoolPanel({
                 className="btn btn-primary w-full"
                 disabled={busy || paused || depositInvalid !== null}
               >
-                Fund matching pool
-                {amount !== null && amount > 0n ? ` (${formatAmount(amount)})` : ''}
+                {amount !== null && amount > 0n
+                  ? t('sponsorPool.fundWithAmount', { amount: formatAmount(amount) })
+                  : t('sponsorPool.fund')}
               </button>
             ) : (
               <button
@@ -303,12 +301,14 @@ export function SponsorPoolPanel({
                 className="btn btn-primary w-full"
                 onClick={() => void connect()}
               >
-                Connect wallet to sponsor
+                {t('sponsorPool.connect')}
               </button>
             )}
           </form>
 
-          {lastAction === 'deposit' && <TxStatus state={state} success="Matching pool funded." />}
+          {lastAction === 'deposit' && (
+            <TxStatus state={state} success={t('sponsorPool.depositSuccess')} />
+          )}
         </section>
       )}
     </div>

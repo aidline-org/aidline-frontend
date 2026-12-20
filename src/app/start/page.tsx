@@ -33,19 +33,21 @@ export default async function StartPage(props: PageProps<'/start'>) {
   return (
     <Container className="grid gap-12 pt-12 lg:grid-cols-12">
       <div className="lg:col-span-4">
-        <p className="kicker">Start a campaign</p>
-        <h1 className="mt-3 text-[2.5rem]">Rally your community abroad behind work back home</h1>
+        <p className="kicker">
+          <T k="start.kicker" />
+        </p>
+        <h1 className="mt-3 text-[2.5rem]">
+          <T k="start.heading" />
+        </h1>
         <div className="mt-6 space-y-4 text-[0.9375rem]">
           <p>
-            Split your goal into milestones. Donations wait in escrow, and each milestone is paid to
-            your beneficiary wallet once your chosen verifier confirms the work.
+            <T k="start.introMilestones" />
           </p>
           <p>
-            Choose milestones you can prove: a delivery, a site visit, a receipt. Smaller, earlier
-            milestones get money moving sooner.
+            <T k="start.introProof" />
           </p>
           <p className="text-ink-muted">
-            Creating a campaign takes one signature. A small network fee applies.
+            <T k="start.introFee" />
           </p>
         </div>
         {alerts?.items.length ? (

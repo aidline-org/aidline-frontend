@@ -1,29 +1,31 @@
+'use client';
+
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { explorer } from '@/lib/config';
 import { formatAmount, shortAddress } from '@/lib/format';
 import type { SponsorPoolData } from '@/lib/stellar/balance';
 
-function matchingRuleText(pool: SponsorPoolData): string {
+export function SponsorPool({ pool }: { pool: SponsorPoolData | null | undefined }) {
+  const { t } = useI18n();
+  if (!pool) return null;
+
   const pct =
     pool.ratioBps % 100 === 0 ? String(pool.ratioBps / 100) : (pool.ratioBps / 100).toFixed(2);
-  if (pool.remaining <= 0n) {
-    return `This pool matched donations at ${pct}% up to ${formatAmount(pool.cap)}, and has now been fully used.`;
-  }
-  if (pool.ratioBps === 10_000) {
-    return `Every eligible donation is matched 1:1 (100%) up to ${formatAmount(pool.cap)} while funds remain in the pool.`;
-  }
-  return `Every eligible donation is matched at ${pct}% up to ${formatAmount(pool.cap)} while funds remain in the pool.`;
-}
-
-export function SponsorPool({ pool }: { pool: SponsorPoolData | null | undefined }) {
-  if (!pool) return null;
+  const cap = formatAmount(pool.cap);
+  const rule =
+    pool.remaining <= 0n
+      ? t('sponsorPool.ruleUsed', { pct, cap })
+      : pool.ratioBps === 10_000
+        ? t('sponsorPool.ruleFull', { cap })
+        : t('sponsorPool.rulePartial', { pct, cap });
 
   return (
     <section className="border-l-2 border-ink pl-4">
-      <p className="kicker">Sponsor matching</p>
-      <p className="mt-2 text-[0.9375rem] text-ink">{matchingRuleText(pool)}</p>
+      <p className="kicker">{t('sponsorPool.kicker')}</p>
+      <p className="mt-2 text-[0.9375rem] text-ink">{rule}</p>
       <dl className="mt-3 space-y-1.5 text-sm">
         <div className="flex justify-between gap-4">
-          <dt className="text-ink-muted">Sponsor</dt>
+          <dt className="text-ink-muted">{t('sponsorPool.sponsor')}</dt>
           <dd>
             <a
               href={explorer.account(pool.sponsor)}
@@ -36,9 +38,12 @@ export function SponsorPool({ pool }: { pool: SponsorPoolData | null | undefined
           </dd>
         </div>
         <div className="flex justify-between gap-4">
-          <dt className="text-ink-muted">Left in pool</dt>
+          <dt className="text-ink-muted">{t('sponsorPool.left')}</dt>
           <dd className="figure text-ink">
-            {formatAmount(pool.remaining)} of {formatAmount(pool.cap)}
+            {t('sponsorPool.leftOf', {
+              remaining: formatAmount(pool.remaining),
+              cap,
+            })}
           </dd>
         </div>
       </dl>
