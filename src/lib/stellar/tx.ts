@@ -183,12 +183,8 @@ export const aidline = {
     invoke(donor, 'withdraw_cancel_vote', [addr(donor), u64(campaignId)], sign, on),
 
   /** Cancels a campaign whose cancel votes already meet the quorum. Anyone may call it. */
-  executeVoteCancel: (
-    caller: string,
-    campaignId: string,
-    sign: Signer,
-    on?: (s: Status) => void,
-  ) => invoke(caller, 'execute_vote_cancel', [u64(campaignId)], sign, on),
+  executeVoteCancel: (caller: string, campaignId: string, sign: Signer, on?: (s: Status) => void) =>
+    invoke(caller, 'execute_vote_cancel', [u64(campaignId)], sign, on),
 
   cancelCampaign: (caller: string, campaignId: string, sign: Signer, on?: (s: Status) => void) =>
     invoke(caller, 'cancel_campaign', [addr(caller), u64(campaignId)], sign, on),
@@ -318,6 +314,85 @@ export const aidline = {
         u64(Math.floor(p.deadline.getTime() / 1000)),
         nativeToScVal(p.milestones.map((m) => nativeToScVal(m, { type: 'i128' }))),
         nativeToScVal(p.milestoneDueDates.map((d) => u64(Math.floor(d.getTime() / 1000)))),
+      ],
+      sign,
+      on,
+    ),
+
+  /** Creates a campaign whose milestone payouts are split by basis points. */
+  createCampaignBeneficiaries: (
+    p: {
+      creator: string;
+      beneficiaries: { address: string; bps: number }[];
+      verifier: string;
+      token?: string;
+      kind: 'emergency' | 'climate';
+      metadataUri: string;
+      deadline: Date;
+      milestones: bigint[];
+    },
+    sign: Signer,
+    on?: (s: Status) => void,
+  ) =>
+    invoke<bigint>(
+      p.creator,
+      'create_campaign_beneficiaries',
+      [
+        addr(p.creator),
+        xdr.ScVal.scvVec(
+          p.beneficiaries.map(({ address, bps }) =>
+            xdr.ScVal.scvMap([
+              new xdr.ScMapEntry({
+                key: xdr.ScVal.scvSymbol('to'),
+                val: addr(address),
+              }),
+              new xdr.ScMapEntry({
+                key: xdr.ScVal.scvSymbol('bps'),
+                val: u32(bps),
+              }),
+            ]),
+          ),
+        ),
+        addr(p.verifier),
+        addr(p.token ?? config.tokenId),
+        xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(p.kind === 'emergency' ? 'Emergency' : 'Climate')]),
+        str(p.metadataUri),
+        u64(Math.floor(p.deadline.getTime() / 1000)),
+        nativeToScVal(p.milestones.map((m) => nativeToScVal(m, { type: 'i128' }))),
+      ],
+      sign,
+      on,
+    ),
+
+  /** Creates a campaign with separate main-goal and stretch milestones. */
+  createCampaignWithStretch: (
+    p: {
+      creator: string;
+      beneficiary: string;
+      verifier: string;
+      token?: string;
+      kind: 'emergency' | 'climate';
+      metadataUri: string;
+      deadline: Date;
+      milestones: bigint[];
+      stretchMilestones: bigint[];
+    },
+    sign: Signer,
+    on?: (s: Status) => void,
+  ) =>
+    invoke<bigint>(
+      p.creator,
+      'create_campaign_with_stretch',
+      [
+        addr(p.creator),
+        addr(p.beneficiary),
+        addr(p.verifier),
+        addr(p.token ?? config.tokenId),
+        xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(p.kind === 'emergency' ? 'Emergency' : 'Climate')]),
+        str(p.metadataUri),
+        u64(Math.floor(p.deadline.getTime() / 1000)),
+        nativeToScVal(p.milestones.map((m) => nativeToScVal(m, { type: 'i128' }))),
+        nativeToScVal(p.stretchMilestones.map((m) => nativeToScVal(m, { type: 'i128' }))),
       ],
       sign,
       on,

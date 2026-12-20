@@ -30,6 +30,9 @@ export function useCampaignDraft(fields: CampaignDraft) {
     deadline,
     milestones,
     milestoneDueDates,
+    stretchMilestones,
+    additionalBeneficiaries,
+    beneficiaryShare,
   } = fields;
 
   useEffect(() => {
@@ -53,6 +56,9 @@ export function useCampaignDraft(fields: CampaignDraft) {
       deadline,
       milestones,
       milestoneDueDates,
+      stretchMilestones,
+      additionalBeneficiaries,
+      beneficiaryShare,
     };
     if (isCampaignDraftEmpty(draft)) {
       clearCampaignDraft();
@@ -79,6 +85,9 @@ export function useCampaignDraft(fields: CampaignDraft) {
     deadline,
     milestones,
     milestoneDueDates,
+    stretchMilestones,
+    additionalBeneficiaries,
+    beneficiaryShare,
   ]);
 
   return { draftToRestore, setDraftToRestore, draftStatus, setDraftStatus };

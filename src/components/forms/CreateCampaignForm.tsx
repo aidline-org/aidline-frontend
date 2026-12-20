@@ -97,6 +97,8 @@ export function CreateCampaignForm({
       <MilestonesFieldset
         milestones={form.milestones}
         milestoneDueDates={form.milestoneDueDates}
+        stretchMilestones={form.stretchMilestones}
+        hasMultipleBeneficiaries={form.additionalBeneficiaries.length > 0}
         errors={form.errors}
         minDate={form.minDate}
         deadline={form.deadline}
@@ -106,11 +108,20 @@ export function CreateCampaignForm({
         onRemoveMilestone={form.removeMilestone}
         onAddMilestone={form.addMilestone}
         onDeadlineChange={form.setDeadline}
+        onStretchMilestoneChange={form.changeStretchMilestone}
+        onAddStretchMilestone={form.addStretchMilestone}
+        onRemoveStretchMilestone={form.removeStretchMilestone}
       />
 
       <PeopleFieldset
         beneficiary={form.beneficiary}
         onBeneficiaryChange={form.setBeneficiary}
+        beneficiaryShare={form.beneficiaryShare}
+        onBeneficiaryShareChange={form.setBeneficiaryShare}
+        additionalBeneficiaries={form.additionalBeneficiaries}
+        onAdditionalBeneficiaryChange={form.changeAdditionalBeneficiary}
+        onAddBeneficiary={form.addBeneficiary}
+        onRemoveBeneficiary={form.removeBeneficiary}
         verifier={form.verifier}
         onVerifierChange={form.setVerifier}
         verifiers={verifiers}
