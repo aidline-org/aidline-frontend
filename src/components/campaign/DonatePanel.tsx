@@ -10,7 +10,6 @@ import { config } from '@/lib/config';
 import { isNativeToken, XLM_SAFE_BALANCE_FLOOR } from '@/lib/donationReserve';
 import {
   donateAmountError,
-  isOwnPledge,
   pledgeLookupValidation,
   pledgeSubmitAction,
   readPledgeAllowance,
@@ -23,6 +22,12 @@ import {
 } from '@/lib/donatePanel';
 import { useFiat } from '@/lib/fiat';
 import { amountInput, capAmount, formatAmount, parseAmount } from '@/lib/format';
+import {
+  loadOwnPledges,
+  lookupPledge,
+  PLEDGE_LOOKUP_FAILED,
+  PLEDGE_NOT_FOUND,
+} from '@/lib/pledges';
 import { getPledge, tokenAllowance, type Pledge } from '@/lib/stellar/balance';
 import { aidline } from '@/lib/stellar/tx';
 import { useTx } from '@/lib/useTx';
@@ -32,6 +37,7 @@ import { FullyFundedNotice } from './FullyFundedNotice';
 import { GiftFlow } from './GiftFlow';
 import { PledgeFlow } from './PledgeFlow';
 import { PledgeLookup } from './PledgeLookup';
+import { PledgesUnavailable } from './PledgesUnavailable';
 import { PledgeSummary } from './PledgeSummary';
 
 export function DonatePanel({
@@ -58,6 +64,7 @@ export function DonatePanel({
   const [lastAction, setLastAction] = useState<DonateAction>('donate');
   const [allowance, setAllowance] = useState<AllowanceRead>({ status: 'loaded', allowance: null });
   const [pledges, setPledges] = useState<Pledge[]>([]);
+  const [pledgesFailed, setPledgesFailed] = useState(false);
   const [lookupId, setLookupId] = useState('');
   const [lookupError, setLookupError] = useState<string | null>(null);
 
@@ -65,6 +72,7 @@ export function DonatePanel({
     if (!address) {
       setAllowance({ status: 'loaded', allowance: null });
       setPledges([]);
+      setPledgesFailed(false);
       return;
     }
     const contractId = config.contractId;
@@ -77,12 +85,12 @@ export function DonatePanel({
     setAllowance(allow);
     if (ids.length === 0) {
       setPledges([]);
+      setPledgesFailed(false);
       return;
     }
-    const loaded = await Promise.all(ids.map((id) => getPledge(id).catch(() => null)));
-    setPledges(
-      loaded.filter((p): p is Pledge => p !== null && isOwnPledge(p, campaign.id, address)),
-    );
+    const loaded = await loadOwnPledges(ids, campaign.id, address, getPledge);
+    setPledges(loaded.pledges);
+    setPledgesFailed(loaded.failed);
   }, [address, campaign.id]);
 
   useEffect(() => {
@@ -113,7 +121,15 @@ export function DonatePanel({
   };
 
   if (remaining <= 0n) {
-    return <FullyFundedNotice pledges={pledges} busy={busy} onCancel={cancelPledge} />;
+    return (
+      <FullyFundedNotice
+        pledges={pledges}
+        pledgesFailed={pledgesFailed}
+        busy={busy}
+        onCancel={cancelPledge}
+        onRetryPledges={() => void loadDonorPledgeState()}
+      />
+    );
   }
 
   const donate = async () => {
@@ -159,12 +175,12 @@ export function DonatePanel({
       return;
     }
     setLookupError(null);
-    const found = await getPledge(lookupId.trim()).catch(() => null);
-    if (!found || !isOwnPledge(found, campaign.id, address)) {
-      setLookupError('No pledge with that ID was found for your wallet on this campaign.');
+    const found = await lookupPledge(lookupId.trim(), campaign.id, address, getPledge);
+    if (found.status !== 'found') {
+      setLookupError(found.status === 'failed' ? PLEDGE_LOOKUP_FAILED : PLEDGE_NOT_FOUND);
       return;
     }
-    saveStoredPledgeId(campaign.id, address, found.pledgeId);
+    saveStoredPledgeId(campaign.id, address, found.pledge.pledgeId);
     setLookupId('');
     await loadDonorPledgeState();
   };
@@ -243,6 +259,9 @@ export function DonatePanel({
 
       {walletConnected && address && (
         <div className="space-y-3 border-t border-rule pt-4">
+          {pledgesFailed && (
+            <PledgesUnavailable busy={busy} onRetry={() => void loadDonorPledgeState()} />
+          )}
           {pledges.length > 0 && (
             <PledgeSummary pledges={pledges} busy={busy} onCancel={cancelPledge} />
           )}

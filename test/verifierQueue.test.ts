@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Campaign } from '@/lib/api';
-import { fetchActiveCampaigns, verifierQueue } from '@/lib/verifierQueue';
+import { fetchActiveCampaigns, loadVerifierQueue, verifierQueue } from '@/lib/verifierQueue';
 
 const ME = 'GVERIFIER';
 
@@ -135,5 +135,35 @@ describe('fetchActiveCampaigns', () => {
       throw new Error('down');
     });
     await expect(fetchActiveCampaigns(list as never)).rejects.toThrow('down');
+  });
+});
+
+describe('loadVerifierQueue', () => {
+  it('reports an API failure as failed, not as an empty queue', async () => {
+    const list = vi.fn(async () => {
+      throw new Error('fetch failed');
+    });
+    await expect(loadVerifierQueue(ME, list as never)).resolves.toEqual({ status: 'failed' });
+  });
+
+  it('returns an empty queue only when the API answered with nothing to review', async () => {
+    const list = vi.fn(async () => ({ items: [], total: 0 }));
+    await expect(loadVerifierQueue(ME, list as never)).resolves.toEqual({
+      status: 'ok',
+      value: [],
+    });
+  });
+
+  it('returns the queue the API answered with', async () => {
+    const mine = campaign({ id: '4' });
+    const list = vi.fn(async () => ({
+      items: [mine, campaign({ id: '5', verifier: 'GOTHER' })],
+      total: 2,
+    }));
+
+    const result = await loadVerifierQueue(ME, list as never);
+
+    expect(result.status).toBe('ok');
+    expect(result.status === 'ok' && result.value.map((item) => item.campaign.id)).toEqual(['4']);
   });
 });

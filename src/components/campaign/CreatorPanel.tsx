@@ -239,7 +239,10 @@ export function CreatorPanel({ campaign }: { campaign: CampaignDetail }) {
             )}
           </div>
         )}
-        <TxStatus state={updateTx.state} success="Update published. The campaign story is now live." />
+        <TxStatus
+          state={updateTx.state}
+          success="Update published. The campaign story is now live."
+        />
       </div>
 
       {/* #207 — Extend deadline */}
@@ -256,8 +259,8 @@ export function CreatorPanel({ campaign }: { campaign: CampaignDetail }) {
           <div className="space-y-3">
             <p className="text-[0.9375rem]">
               Current deadline: <span className="figure">{campaign.deadline}</span>. Pick a later
-              date. The contract requires the new deadline to be strictly in the future and after the
-              current one.
+              date. The contract requires the new deadline to be strictly in the future and after
+              the current one.
             </p>
             <div>
               <label htmlFor="new-deadline" className="block text-sm text-ink-muted">

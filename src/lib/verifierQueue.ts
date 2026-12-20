@@ -1,4 +1,5 @@
 import { api, type Campaign } from './api';
+import { tryRead, type ReadResult } from './contractReads';
 
 /** One active campaign waiting on a verifier, with the milestone that is next in line. */
 export interface QueueItem {
@@ -59,4 +60,15 @@ export async function fetchActiveCampaigns(
     if (page.items.length < PAGE_SIZE || offset >= page.total) break;
   }
   return campaigns;
+}
+
+/**
+ * Loads the wallet's queue. A failed API read comes back as `failed`, never as
+ * an empty queue, so the page shows an error with a retry.
+ */
+export function loadVerifierQueue(
+  address: string,
+  list: typeof api.campaigns = api.campaigns,
+): Promise<ReadResult<QueueItem[]>> {
+  return tryRead(async () => verifierQueue(address, await fetchActiveCampaigns(list)));
 }
