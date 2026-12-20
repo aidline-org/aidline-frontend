@@ -18,16 +18,13 @@ export function MilestoneLedger({
   verifierName,
   stretchMilestoneCount = 0,
   beneficiaries = null,
-}: {
-  campaign: CampaignDetail;
-  verifierName: string | null;
-  stretchMilestoneCount?: number;
-  beneficiaries?: CampaignBeneficiary[] | null;
   contractNextMilestone,
   effectiveStatus,
 }: {
   campaign: CampaignDetail;
   verifierName: string | null;
+  stretchMilestoneCount?: number;
+  beneficiaries?: CampaignBeneficiary[] | null;
   contractNextMilestone?: number | null;
   effectiveStatus?: string | null;
 }) {
@@ -35,9 +32,7 @@ export function MilestoneLedger({
   const k = KIND[campaign.kind];
   const resolvedStatus = effectiveStatus ?? campaign.status;
   const nextIndex =
-    resolvedStatus === 'active'
-      ? (contractNextMilestone ?? campaign.milestonesReleased)
-      : -1;
+    resolvedStatus === 'active' ? (contractNextMilestone ?? campaign.milestonesReleased) : -1;
   const cumulative = campaign.milestones.reduce<bigint[]>(
     (acc, m) => [...acc, (acc.at(-1) ?? 0n) + BigInt(m.amount)],
     [],
@@ -282,7 +277,7 @@ export function MilestoneLedger({
                   <p className="mt-2 text-[0.9375rem] text-ink-muted">
                     {isStretch && !mainGoalReached
                       ? 'Locked until the main goal is reached.'
-                      : campaign.status === 'active'
+                      : resolvedStatus === 'active'
                         ? isCovered
                           ? t('ledger.covered')
                           : t('ledger.notCovered')
@@ -292,19 +287,6 @@ export function MilestoneLedger({
               </div>
             </li>
           </Fragment>
-                  )}
-                </div>
-              ) : (
-                <p className="mt-2 text-[0.9375rem] text-ink-muted">
-                  {resolvedStatus === 'active'
-                    ? isCovered
-                      ? t('ledger.covered')
-                      : t('ledger.notCovered')
-                    : t('ledger.notReleased')}
-                </p>
-              )}
-            </div>
-          </li>
         );
       })}
     </ol>
