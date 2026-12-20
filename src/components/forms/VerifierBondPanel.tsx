@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { TxStatus } from '@/components/ui/TxStatus';
 import { useWallet } from '@/components/wallet/WalletProvider';
 import { config } from '@/lib/config';
+import { tryRead, type ReadResult } from '@/lib/contractReads';
 import { amountInput, formatAmount, formatDate, parseAmount } from '@/lib/format';
 import {
   getBondRequirement,
@@ -15,6 +16,7 @@ import {
 import { aidline } from '@/lib/stellar/tx';
 import { PAUSED_REASON, useContractPaused } from '@/lib/useContractPaused';
 import { useTx } from '@/lib/useTx';
+import { bondPanelView } from '@/lib/verifierBond';
 
 function formatDuration(seconds: number): string {
   if (seconds <= 0) return '0s';
@@ -44,10 +46,12 @@ export function VerifierBondPanel({
   const [requirement, setRequirement] = useState<bigint>(() => BigInt(initialRequirement));
   const [withdrawDelay, setWithdrawDelay] = useState<number>(initialWithdrawDelay);
   // The bond is stored with the wallet it belongs to, so one account never sees another's.
-  const [loaded, setLoaded] = useState<{ owner: string | null; bond: VerifierBond | null } | null>(
-    null,
-  );
-  const bond = loaded && loaded.owner === address ? loaded.bond : null;
+  const [loaded, setLoaded] = useState<{
+    owner: string | null;
+    bond: ReadResult<VerifierBond | null>;
+  } | null>(null);
+  const bondRead = loaded && loaded.owner === address ? loaded.bond : null;
+  const bond = bondRead?.status === 'ok' ? bondRead.value : null;
   const latestLoad = useRef(0);
   const [loadingBond, setLoadingBond] = useState(false);
   const [input, setInput] = useState(() =>
@@ -63,7 +67,9 @@ export function VerifierBondPanel({
       const [req, delay, b] = await Promise.all([
         getBondRequirement().catch(() => null),
         getBondWithdrawDelay().catch(() => null),
-        address ? getVerifierBond(address).catch(() => null) : Promise.resolve(null),
+        address
+          ? tryRead(() => getVerifierBond(address))
+          : Promise.resolve<ReadResult<VerifierBond | null>>({ status: 'ok', value: null }),
       ]);
       // A newer load (for example after switching wallets) replaces this one.
       if (load !== latestLoad.current) return;
@@ -139,6 +145,12 @@ export function VerifierBondPanel({
     }
   };
 
+  const view = bondPanelView({
+    connected: wallet.status === 'connected' && Boolean(address),
+    loading: loadingBond,
+    bond: bondRead,
+  });
+
   const successMessage =
     lastAction === 'register'
       ? 'Bond posted. Your wallet is now registered as a verifier.'
@@ -163,7 +175,7 @@ export function VerifierBondPanel({
         </div>
       )}
 
-      {wallet.status !== 'connected' || !address ? (
+      {view === 'connect' ? (
         <div className="border-y border-rule py-6">
           <p className="text-[0.9375rem]">
             Connect your wallet to register immediately with a bond or manage an existing bond.
@@ -172,9 +184,20 @@ export function VerifierBondPanel({
             Connect wallet
           </button>
         </div>
-      ) : loadingBond && !bond ? (
+      ) : view === 'loading' ? (
         <p className="text-sm text-ink-muted">Checking your verifier bond status…</p>
-      ) : bond?.status === 'Active' ? (
+      ) : view === 'unknown' ? (
+        <div className="space-y-3 border-l-2 border-danger pl-4" role="alert">
+          <p className="font-medium text-ink">Verifier bond: unknown</p>
+          <p className="text-sm text-ink-soft">
+            Your bond could not be read from the network, so Aidline cannot tell whether this wallet
+            is already registered. Registering is hidden until the bond is known.
+          </p>
+          <button type="button" className="btn" onClick={() => void loadState()}>
+            Check bond again
+          </button>
+        </div>
+      ) : view === 'active' && bond ? (
         <div className="space-y-4 border-l-2 border-ink pl-4">
           <div>
             <p className="font-medium text-ink">Active verifier bond</p>
@@ -198,7 +221,7 @@ export function VerifierBondPanel({
             Deregister verifier
           </button>
         </div>
-      ) : bond?.status === 'PendingWithdrawal' ? (
+      ) : view === 'pending' && bond ? (
         <div className="space-y-4 border-l-2 border-ink pl-4">
           <div>
             <p className="font-medium text-ink">Bond pending withdrawal</p>

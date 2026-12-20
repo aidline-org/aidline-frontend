@@ -7,22 +7,16 @@ import { useWallet } from '@/components/wallet/WalletProvider';
 import { api, donorPosition, type CampaignDetail } from '@/lib/api';
 import { config } from '@/lib/config';
 import { formatAmount } from '@/lib/format';
-import { refundEstimate } from '@/lib/refund';
+import { tryRead } from '@/lib/contractReads';
+import { refundView, type RefundView } from '@/lib/refund';
 import { contributionOf } from '@/lib/stellar/balance';
 import { aidline } from '@/lib/stellar/tx';
 import { PAUSED_REASON, useContractPaused } from '@/lib/useContractPaused';
 import { useTx } from '@/lib/useTx';
 
-interface Position {
-  given: bigint;
-  refunded: bigint;
-  estimate: bigint;
-  fromContract: boolean;
-}
-
 interface Lookup {
   key: string;
-  position: Position | null;
+  view: RefundView | null;
   error: boolean;
 }
 
@@ -44,23 +38,23 @@ export function RefundPanel({ campaign }: { campaign: CampaignDetail }) {
       const history = await api.donor(address);
       if (cancelled) return;
       const indexed = donorPosition(history, campaign.id);
-      const contractGiven = await contributionOf(campaign.id, address).catch(() => null);
+      const contract = await tryRead(() => contributionOf(campaign.id, address));
       if (cancelled) return;
-      const given = contractGiven ?? indexed.given;
       setLookup({
         key: lookupKey,
-        position: {
-          given,
+        view: refundView({
+          contract,
+          indexedGiven: indexed.given,
           refunded: indexed.refunded,
-          estimate: refundEstimate(given, BigInt(campaign.raised), BigInt(campaign.released)),
-          fromContract: contractGiven !== null,
-        },
+          raised: BigInt(campaign.raised),
+          released: BigInt(campaign.released),
+        }),
         error: false,
       });
     };
 
     load().catch(() => {
-      if (!cancelled) setLookup({ key: lookupKey, position: null, error: true });
+      if (!cancelled) setLookup({ key: lookupKey, view: null, error: true });
     });
     return () => {
       cancelled = true;
@@ -99,48 +93,79 @@ export function RefundPanel({ campaign }: { campaign: CampaignDetail }) {
     );
   }
 
-  if (!current?.position) return unknown;
-  const position = current.position;
+  if (!current?.view) return unknown;
+  const view = current.view;
 
-  if (position.refunded > 0n) {
+  if (view.kind === 'reclaimed') {
     return (
       <p className="text-[0.9375rem]">
         {reason} You reclaimed{' '}
-        <span className="figure text-ink">{formatAmount(position.refunded)}</span>.
+        <span className="figure text-ink">{formatAmount(view.refunded)}</span>.
       </p>
     );
   }
 
-  if (position.given === 0n) return unknown;
+  if (view.kind === 'nothing') {
+    return (
+      <p className="text-[0.9375rem]">
+        {reason} This wallet has nothing to reclaim from this campaign.
+      </p>
+    );
+  }
+
+  const checked = view.kind === 'claimable';
+  const given = checked ? view.given : view.indexedGiven;
+  const estimate = view.estimate;
 
   return (
     <div>
-      <p className="text-[0.9375rem]">
-        {reason} You gave <span className="figure text-ink">{formatAmount(position.given)}</span>.
-        Your {position.fromContract ? '' : 'estimated '}share of what was never released is{' '}
-        <span className="figure text-ink">{formatAmount(position.estimate)}</span>.
-      </p>
-      {!position.fromContract && (
-        <p className="hint">
-          Estimate based on the indexer because the contract contribution could not be read.
-        </p>
+      {!checked && (
+        <div role="alert" className="mb-4">
+          <p className="text-[0.9375rem] text-danger">
+            Your contribution could not be checked on the contract right now, so the amount you can
+            reclaim is not confirmed.
+          </p>
+          <button
+            type="button"
+            className="btn btn-secondary mt-3"
+            onClick={() => setRetry((n) => n + 1)}
+          >
+            Check again
+          </button>
+        </div>
       )}
-      <button
-        type="button"
-        className="btn btn-primary mt-5 w-full"
-        disabled={busy || position.estimate === 0n || isWrongNetwork || paused}
-        onClick={() =>
-          void run(
-            (on) => aidline.refund(address, campaign.id, sign, on),
-            async () => {
-              const h = await api.donor(address);
-              return h.refunds.some((r) => r.campaignId === campaign.id);
-            },
-          )
-        }
-      >
-        Reclaim{position.fromContract ? '' : ' estimated'} {formatAmount(position.estimate)}
-      </button>
+      {given === 0n && unknown}
+      {given > 0n && (
+        <>
+          <p className="text-[0.9375rem]">
+            {reason} {checked ? 'You gave' : 'The indexer records that you gave'}{' '}
+            <span className="figure text-ink">{formatAmount(given)}</span>. Your{' '}
+            {checked ? '' : 'estimated '}share of what was never released is{' '}
+            <span className="figure text-ink">{formatAmount(estimate)}</span>.
+          </p>
+          {!checked && (
+            <p className="hint">
+              Estimate based on the indexer because the contract contribution could not be read.
+            </p>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary mt-5 w-full"
+            disabled={busy || estimate === 0n || isWrongNetwork || paused}
+            onClick={() =>
+              void run(
+                (on) => aidline.refund(address, campaign.id, sign, on),
+                async () => {
+                  const h = await api.donor(address);
+                  return h.refunds.some((r) => r.campaignId === campaign.id);
+                },
+              )
+            }
+          >
+            Reclaim{checked ? '' : ' estimated'} {formatAmount(estimate)}
+          </button>
+        </>
+      )}
       {isWrongNetwork && (
         <p className="mt-2 text-xs text-danger" role="status">
           Switch your wallet to {config.network} to continue.

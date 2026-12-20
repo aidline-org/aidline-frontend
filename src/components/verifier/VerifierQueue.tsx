@@ -8,13 +8,13 @@ import { KIND } from '@/components/campaign/kind';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { Notice } from '@/components/ui/Notice';
 import { useWallet } from '@/components/wallet/WalletProvider';
+import type { ReadResult } from '@/lib/contractReads';
 import { formatAmount } from '@/lib/format';
-import { fetchActiveCampaigns, verifierQueue, type QueueItem } from '@/lib/verifierQueue';
+import { loadVerifierQueue, type QueueItem } from '@/lib/verifierQueue';
 
 interface Loaded {
   key: string;
-  /** Null when the campaigns could not be read. */
-  items: QueueItem[] | null;
+  result: ReadResult<QueueItem[]>;
 }
 
 /** The campaigns the connected wallet verifies, each with the milestone to review next. */
@@ -30,12 +30,9 @@ export function VerifierQueue() {
   useEffect(() => {
     if (!address || !key) return;
     let cancelled = false;
-    fetchActiveCampaigns()
-      .then((campaigns) => verifierQueue(address, campaigns))
-      .catch(() => null)
-      .then((items) => {
-        if (!cancelled) setLoaded({ key, items });
-      });
+    void loadVerifierQueue(address).then((result) => {
+      if (!cancelled) setLoaded({ key, result });
+    });
     return () => {
       cancelled = true;
     };
@@ -65,7 +62,7 @@ export function VerifierQueue() {
     );
   }
 
-  if (!loaded.items) {
+  if (loaded.result.status === 'failed') {
     return (
       <div>
         <Notice title={t('verify.error.title')} tone="danger">
@@ -82,7 +79,8 @@ export function VerifierQueue() {
     );
   }
 
-  if (loaded.items.length === 0) {
+  const items = loaded.result.value;
+  if (items.length === 0) {
     return (
       <div className="border-y border-rule py-8">
         <p className="font-medium text-ink">{t('verify.empty.title')}</p>
@@ -97,10 +95,10 @@ export function VerifierQueue() {
   return (
     <div>
       <p className="kicker" role="status">
-        {tn('verify.count', loaded.items.length)}
+        {tn('verify.count', items.length)}
       </p>
       <ul className="mt-4 border-t border-rule">
-        {loaded.items.map((item) => {
+        {items.map((item) => {
           const { campaign } = item;
           const kind = KIND[campaign.kind];
           const title =
