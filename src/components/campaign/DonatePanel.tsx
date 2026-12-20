@@ -34,7 +34,13 @@ import { PledgeFlow } from './PledgeFlow';
 import { PledgeLookup } from './PledgeLookup';
 import { PledgeSummary } from './PledgeSummary';
 
-export function DonatePanel({ campaign }: { campaign: CampaignDetail }) {
+export function DonatePanel({
+  campaign,
+  contractRemaining,
+}: {
+  campaign: CampaignDetail;
+  contractRemaining?: bigint | null;
+}) {
   const {
     address,
     state: wallet,
@@ -83,7 +89,10 @@ export function DonatePanel({ campaign }: { campaign: CampaignDetail }) {
     void loadDonorPledgeState();
   }, [loadDonorPledgeState]);
 
-  const remaining = BigInt(campaign.goal) - BigInt(campaign.raised);
+  const remaining =
+    contractRemaining !== null && contractRemaining !== undefined
+      ? contractRemaining
+      : BigInt(campaign.goal) - BigInt(campaign.raised);
   const nativeToken = isNativeToken();
   // Native XLM keeps a reserve, so only the spendable part may be donated.
   const spendable =

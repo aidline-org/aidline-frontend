@@ -12,13 +12,21 @@ import { VerificationStamp } from './VerificationStamp';
 export function MilestoneLedger({
   campaign,
   verifierName,
+  contractNextMilestone,
+  effectiveStatus,
 }: {
   campaign: CampaignDetail;
   verifierName: string | null;
+  contractNextMilestone?: number | null;
+  effectiveStatus?: string | null;
 }) {
   const { locale, t } = useI18n();
   const k = KIND[campaign.kind];
-  const nextIndex = campaign.status === 'active' ? campaign.milestonesReleased : -1;
+  const resolvedStatus = effectiveStatus ?? campaign.status;
+  const nextIndex =
+    resolvedStatus === 'active'
+      ? (contractNextMilestone ?? campaign.milestonesReleased)
+      : -1;
   const cumulative = campaign.milestones.reduce<bigint[]>(
     (acc, m) => [...acc, (acc.at(-1) ?? 0n) + BigInt(m.amount)],
     [],
@@ -201,7 +209,7 @@ export function MilestoneLedger({
                 </div>
               ) : (
                 <p className="mt-2 text-[0.9375rem] text-ink-muted">
-                  {campaign.status === 'active'
+                  {resolvedStatus === 'active'
                     ? isCovered
                       ? t('ledger.covered')
                       : t('ledger.notCovered')
