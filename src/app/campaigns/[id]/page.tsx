@@ -96,7 +96,14 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
           .reduce((sum, milestone) => sum + BigInt(milestone.amount), 0n)
           .toString()
       : undefined;
-  const [verifier, onChainEscrow, effectiveStatusRaw, contractNextMilestone, contractRemaining, ...pools] = await Promise.all([
+  const [
+    verifier,
+    onChainEscrow,
+    effectiveStatusRaw,
+    contractNextMilestone,
+    contractRemaining,
+    ...pools
+  ] = await Promise.all([
     safe(() => api.verifier(campaign.verifier)),
     safe(() => getCampaignEscrow(campaign.id)),
     safe(() => getEffectiveStatus(campaign.id)),
@@ -182,12 +189,7 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
                     {formatDate(campaign.metadataUpdatedAt)}
                   </time>
                   {' · '}
-                  <a
-                    href={campaign.metadataUri}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="link"
-                  >
+                  <a href={campaign.metadataUri} target="_blank" rel="noreferrer" className="link">
                     View current version
                   </a>
                 </p>
@@ -283,9 +285,7 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
                   {campaign.donorCount} donor{campaign.donorCount === 1 ? '' : 's'}
                 </span>
                 <span>
-                  {status === 'active'
-                    ? deadlineLabel(campaign.deadline)
-                    : STATUS_LABEL[status]}
+                  {status === 'active' ? deadlineLabel(campaign.deadline) : STATUS_LABEL[status]}
                 </span>
               </p>
             </section>
@@ -299,7 +299,9 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
             <SponsorPoolPanel campaign={campaign} initialPool={sponsorPool} />
 
             <section>
-              {status === 'active' && <DonatePanel campaign={campaign} contractRemaining={contractRemaining} />}
+              {status === 'active' && (
+                <DonatePanel campaign={campaign} contractRemaining={contractRemaining} />
+              )}
               {refundable && <RefundPanel campaign={campaign} />}
               {status === 'completed' && (
                 <p className="text-[0.9375rem]">
