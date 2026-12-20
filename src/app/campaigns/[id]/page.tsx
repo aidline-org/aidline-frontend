@@ -36,13 +36,11 @@ import { safe } from '@/lib/safe';
 import {
   getCampaignBeneficiaries,
   getCampaignEscrow,
-  getSponsorPool,
-  getStretchMilestoneCount,
-  getCampaignEscrow,
   getEffectiveStatus,
   getNextMilestone,
   getRemainingToGoal,
   getSponsorPool,
+  getStretchMilestoneCount,
 } from '@/lib/stellar/balance';
 
 async function load(id: string) {
@@ -77,14 +75,25 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
   const sponsorCandidates = [campaign.sponsor, campaign.creator].filter(
     (v, i, arr): v is string => Boolean(v) && arr.indexOf(v) === i,
   );
-  const [verifier, onChainEscrow, onChainBeneficiaries, stretchCountRead, ...pools] =
-    await Promise.all([
-      safe(() => api.verifier(campaign.verifier)),
-      safe(() => getCampaignEscrow(campaign.id)),
-      safe(() => getCampaignBeneficiaries(campaign.id)),
-      safe(() => getStretchMilestoneCount(campaign.id)),
-      ...sponsorCandidates.map((sponsor) => safe(() => getSponsorPool(campaign.id, sponsor))),
-    ]);
+  const [
+    verifier,
+    onChainEscrow,
+    onChainBeneficiaries,
+    stretchCountRead,
+    effectiveStatusRaw,
+    contractNextMilestone,
+    contractRemaining,
+    ...pools
+  ] = await Promise.all([
+    safe(() => api.verifier(campaign.verifier)),
+    safe(() => getCampaignEscrow(campaign.id)),
+    safe(() => getCampaignBeneficiaries(campaign.id)),
+    safe(() => getStretchMilestoneCount(campaign.id)),
+    safe(() => getEffectiveStatus(campaign.id)),
+    safe(() => getNextMilestone(campaign.id)),
+    safe(() => getRemainingToGoal(campaign.id)),
+    ...sponsorCandidates.map((sponsor) => safe(() => getSponsorPool(campaign.id, sponsor))),
+  ]);
   const stretchCount =
     stretchCountRead !== null && stretchCountRead <= campaign.milestones.length
       ? stretchCountRead
@@ -96,21 +105,6 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[id]'>) 
           .reduce((sum, milestone) => sum + BigInt(milestone.amount), 0n)
           .toString()
       : undefined;
-  const [
-    verifier,
-    onChainEscrow,
-    effectiveStatusRaw,
-    contractNextMilestone,
-    contractRemaining,
-    ...pools
-  ] = await Promise.all([
-    safe(() => api.verifier(campaign.verifier)),
-    safe(() => getCampaignEscrow(campaign.id)),
-    safe(() => getEffectiveStatus(campaign.id)),
-    safe(() => getNextMilestone(campaign.id)),
-    safe(() => getRemainingToGoal(campaign.id)),
-    ...sponsorCandidates.map((sponsor) => safe(() => getSponsorPool(campaign.id, sponsor))),
-  ]);
   const sponsorPool = pools.find((p) => p !== null) ?? null;
   const k = KIND[campaign.kind];
   const m = campaign.metadata;
