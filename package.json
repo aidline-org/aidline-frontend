@@ -22,7 +22,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@storybook/nextjs-vite": "^10.6.6",
+    "@storybook/nextjs-vite": "^11.0.7",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24.19.1",
     "@types/react": "^19",
